@@ -336,6 +336,8 @@ export type CountryItem = {
   is_visible: boolean;
   is_featured?: boolean | null;
   show_in_home_shop_popup?: boolean | null;
+  /** Manual out-of-stock switch; missing until migration 202612030001 runs. */
+  is_out_of_stock?: boolean | null;
   stock_quantity?: number | null;
   sort_order?: number | null;
   sku?: string | null;

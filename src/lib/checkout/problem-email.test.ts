@@ -86,6 +86,14 @@ describe("buildCheckoutProblemEmail", () => {
     expect(text).toContain("Check stock for the products above.");
   });
 
+  it("tells staff the order was refused for an out-of-stock product", () => {
+    const { text } = buildCheckoutProblemEmail(
+      report({ problems: [{ field: "order", code: "OUT_OF_STOCK" }] }),
+    );
+    expect(text).toContain("marked out of stock in the admin");
+    expect(text).toContain("Check stock for the products above.");
+  });
+
   it("asks for a refresh when a hidden page field is stale", () => {
     const { text } = buildCheckoutProblemEmail(
       report({ problems: [{ field: "idempotencyKey", code: "invalid_format" }] }),

@@ -52,7 +52,7 @@ export function CountryItemForm({
         </AdminFormField>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2">
         <AdminFormField label="Price" hint="Regular selling price.">
           <input
             className="h-11 rounded-md border border-zinc-300 px-3"
@@ -62,19 +62,6 @@ export function CountryItemForm({
             placeholder="0.00"
             required
             step="0.01"
-            type="number"
-          />
-        </AdminFormField>
-        <AdminFormField
-          label="Stock quantity (optional)"
-          hint="Leave blank when inventory is not tracked. Enter 0 only when the item is genuinely out of stock."
-        >
-          <input
-            className="h-11 rounded-md border border-zinc-300 px-3"
-            defaultValue={String(item?.stock_quantity ?? "")}
-            min="0"
-            name="stock_quantity"
-            placeholder="Not tracked"
             type="number"
           />
         </AdminFormField>
@@ -118,7 +105,17 @@ export function CountryItemForm({
               label="Show in homepage Shop popup"
               name="show_in_home_shop_popup"
             />
+            <InlineCheckbox
+              defaultChecked={item?.is_out_of_stock ?? false}
+              label="Out of stock"
+              name="is_out_of_stock"
+            />
           </div>
+          <p className="mt-3 max-w-xl text-xs leading-5 text-zinc-500">
+            Out of stock keeps the product in the shop, labelled “Sold out”,
+            and stops customers adding it to the cart or ordering it. Untick it
+            when the product is back.
+          </p>
           <p className="mt-3 max-w-xl text-xs leading-5 text-zinc-500">
             Shows this country-specific product in the “Choose your tint”
             popup opened by the Shop button in the homepage “Introducing PURE”

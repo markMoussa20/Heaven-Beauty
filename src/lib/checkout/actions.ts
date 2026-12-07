@@ -12,6 +12,7 @@ import {
   type CheckoutFieldErrors,
 } from "@/lib/checkout/schema";
 import { notifyOrderCreated } from "@/lib/order-notifications";
+import { outOfStockMessage } from "@/lib/stock";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { submitOrderToWakilni } from "@/lib/wakilni/orders";
 
@@ -55,6 +56,14 @@ export async function submitCheckout(
   const expectedSubtotal = readExpectedSubtotal(formData.get("expected_subtotal"));
 
   const supabase = createAdminClient();
+
+  const outOfStock = await findOutOfStockProducts(supabase, [...uniqueItems.keys()]);
+  if (outOfStock.length > 0) {
+    const message = outOfStockMessage(outOfStock);
+    queueProblemEmail(formData, fingerprint, message, [{ field: "order", code: "OUT_OF_STOCK" }]);
+    return { ok: false, error: message };
+  }
+
   const rpcClient = supabase as unknown as {
     rpc: (name: "place_order_v2", args: Record<string, unknown>) => Promise<{
       data: Array<{
@@ -167,6 +176,44 @@ function queueProblemEmail(
 
 function validationProblems(issues: { path: string; code: string }[]): CheckoutProblem[] {
   return issues.map((issue) => ({ field: issue.path.split(".")[0], code: issue.code }));
+}
+
+/**
+ * Names of cart products staff marked out of stock. Fails open: if the lookup
+ * errors (for example before migration 202612030001 adds the column), the
+ * order goes ahead as it did before this check existed.
+ */
+async function findOutOfStockProducts(
+  supabase: ReturnType<typeof createAdminClient>,
+  countryItemIds: string[],
+) {
+  const query = supabase as unknown as {
+    from: (table: "country_items") => {
+      select: (columns: string) => {
+        in: (column: string, values: string[]) => {
+          eq: (
+            column: string,
+            value: boolean,
+          ) => PromiseLike<{
+            data: { id: string; products?: { name?: string | null } | null }[] | null;
+            error: { message: string } | null;
+          }>;
+        };
+      };
+    };
+  };
+  const { data, error } = await query
+    .from("country_items")
+    .select("id, products(name)")
+    .in("id", countryItemIds)
+    .eq("is_out_of_stock", true);
+
+  if (error) {
+    console.error("Out-of-stock check skipped", { message: error.message });
+    return [];
+  }
+
+  return (data ?? []).map((row) => row.products?.name || "One of your items");
 }
 
 const ORDER_ERROR_CODES = [

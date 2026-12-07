@@ -9,6 +9,7 @@ import { trackMetaEvent } from "@/lib/analytics/meta-pixel";
 import { toTikTokContents, trackTikTokEvent } from "@/lib/analytics/tiktok-pixel";
 import { MAX_LINE_QUANTITY } from "@/lib/checkout/schema";
 import { formatPrice, getItemPricing } from "@/lib/pricing";
+import { isSoldOut } from "@/lib/stock";
 import type { CountryItemWithProduct } from "@/types/database";
 
 export function ProductDetail({
@@ -29,6 +30,7 @@ export function ProductDetail({
     country.currency_symbol.trim().toUpperCase() !==
     country.currency_code.trim().toUpperCase();
   const imageUrl = imageUrls[activeImage] ?? null;
+  const soldOut = isSoldOut(item);
 
   const viewContentSentRef = useRef<string | null>(null);
 
@@ -55,6 +57,7 @@ export function ProductDetail({
   }, [country.currency_code, price, product.id, product.name]);
 
   const addToCart = () => {
+    if (soldOut) return;
     addItem(
       {
         countryItemId: item.id,
@@ -168,6 +171,11 @@ export function ProductDetail({
               {pricing.badge}
             </span>
           ) : null}
+          {soldOut ? (
+            <span className="rounded-[3px] bg-[#6c93c4] px-2 py-0.5 text-sm font-medium uppercase tracking-[0.12em] text-white">
+              Sold out
+            </span>
+          ) : null}
         </p>
         {product.short_description || product.description ? (
           <p className="mt-7 max-w-xl text-base font-light leading-8 text-[#6c93c4] sm:text-lg sm:leading-9">
@@ -179,7 +187,7 @@ export function ProductDetail({
             <button
               aria-label="Decrease quantity"
               className="grid h-full w-11 place-items-center text-[#6c93c4] disabled:opacity-35"
-              disabled={quantity === 1}
+              disabled={soldOut || quantity === 1}
               onClick={() => setQuantity((value) => Math.max(1, value - 1))}
               type="button"
             >
@@ -191,7 +199,7 @@ export function ProductDetail({
             <button
               aria-label="Increase quantity"
               className="grid h-full w-11 place-items-center text-[#6c93c4] disabled:opacity-35"
-              disabled={quantity >= MAX_LINE_QUANTITY}
+              disabled={soldOut || quantity >= MAX_LINE_QUANTITY}
               onClick={() => setQuantity((value) => Math.min(MAX_LINE_QUANTITY, value + 1))}
               type="button"
             >
@@ -199,11 +207,12 @@ export function ProductDetail({
             </button>
           </div>
           <button
-            className="h-[52px] min-w-[190px] bg-[#7d9bc9] px-7 text-sm font-medium text-white transition hover:bg-[#6c93c4]"
+            className="h-[52px] min-w-[190px] bg-[#7d9bc9] px-7 text-sm font-medium text-white transition hover:bg-[#6c93c4] disabled:cursor-not-allowed disabled:bg-[#c9d3e0] disabled:hover:bg-[#c9d3e0]"
+            disabled={soldOut}
             onClick={addToCart}
             type="button"
           >
-            Add to cart
+            {soldOut ? "Sold out" : "Add to cart"}
           </button>
         </div>
         <button
