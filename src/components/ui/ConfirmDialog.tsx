@@ -38,12 +38,12 @@ export function ConfirmDialog({
       <div className="w-full max-w-md bg-white p-6 text-[#171412] shadow-2xl">
         <h2 className="text-2xl font-medium">{title}</h2>
         {description ? (
-          <p className="mt-3 text-sm leading-6 text-[#6c93c4]">{description}</p>
+          <p className="mt-3 text-sm leading-6 text-hb-accent">{description}</p>
         ) : null}
         {children ? <div className="mt-5">{children}</div> : null}
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
           <button
-            className="border border-[#6c93c4]/25 px-5 py-3 text-sm font-medium text-[#6c93c4] transition hover:border-[#6c93c4]"
+            className="border border-hb-accent/25 px-5 py-3 text-sm font-medium text-hb-accent transition hover:border-hb-accent"
             disabled={disabled}
             onClick={onCancel}
             type="button"
@@ -51,7 +51,7 @@ export function ConfirmDialog({
             {cancelLabel}
           </button>
           <button
-            className="bg-[#6c93c4] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#547cae] disabled:cursor-not-allowed disabled:opacity-60"
+            className="bg-hb-accent px-5 py-3 text-sm font-medium text-white transition hover:bg-hb-deep-hover disabled:cursor-not-allowed disabled:opacity-60"
             disabled={disabled}
             onClick={onConfirm}
             type="button"

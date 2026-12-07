@@ -12,7 +12,7 @@
   display: grid;
   margin-top: 60px;
   overflow: hidden;
-  background: #e6ecf4;
+  background: var(--hb-bg);
 }
 
 .home-story-media {
@@ -40,7 +40,7 @@
 }
 
 .home-story-title {
-  color: #6c93c4;
+  color: var(--hb-accent);
   font-size: 20px;
   font-weight: 400;
   line-height: 1.3;
@@ -48,7 +48,7 @@
 
 .home-story-body {
   margin-top: 10px;
-  color: #6c93c4;
+  color: var(--hb-accent);
   font-size: 16px;
   font-weight: 300;
   line-height: 1.6;
@@ -60,7 +60,7 @@
 
 .home-story-cta {
   display: inline-flex;
-  color: #6c93c4;
+  color: var(--hb-accent);
   font-size: 14px;
   font-weight: 400;
   line-height: 1.5;
@@ -122,7 +122,7 @@
 .home-difference-section {
   display: grid;
   overflow: hidden;
-  background: #e6ecf4;
+  background: var(--hb-bg);
 }
 
 .home-difference-media {
@@ -150,7 +150,7 @@
 }
 
 .home-difference-title {
-  color: #6c93c4;
+  color: var(--hb-accent);
   font-size: 20px;
   font-weight: 400;
   line-height: 1.3;
@@ -159,7 +159,7 @@
 .home-difference-body {
   margin-top: 10px;
   margin-bottom: 16px;
-  color: #6c93c4;
+  color: var(--hb-accent);
   font-size: 16px;
   font-weight: 300;
   line-height: 1.6;
@@ -208,15 +208,39 @@
   }
 }
 
+/*
+ * Brand colour tokens. Components use them through the Tailwind colours below
+ * (text-hb-accent, bg-hb-bg, ...). Seasonal themes override these variables
+ * (see src/theme/christmas/christmas.css) instead of touching components.
+ */
 :root {
-  --background: #e6ecf4;
-  --foreground: #6c93c4;
-  --hb-blue: #6c93c4;
-  --hb-blue-soft: #e6ecf4;
+  --hb-accent: #6c93c4;
+  --hb-bg: #e6ecf4;
+  --hb-btn: #a8c7ea;
+  --hb-btn-hover: #8eb2dc;
+  --hb-btn2: #aac2e4;
+  --hb-btn2-hover: #98b5dd;
+  --hb-light: #b7cdea;
+  --hb-bar: #86a3d3;
+  --hb-border: #bfbdbb;
+  --hb-deep: #527eb5;
+  --hb-deep-hover: #547cae;
+  --hb-soft-btn: #9eb9d9;
+  --hb-soft-btn-alt: #adc5e7;
+  --hb-mid: #7f9dd0;
+  --hb-pdp-btn: #7d9bc9;
+  --hb-card-tint: #f8fbff;
+  --hb-line: #dfe5ed;
+  --hb-line-soft: #edf1f7;
+  --hb-overlay: #172234;
+  --hb-muted: #7891ad;
+
+  --background: var(--hb-bg);
+  --foreground: var(--hb-accent);
+  --hb-blue: var(--hb-accent);
+  --hb-blue-soft: var(--hb-bg);
   --hb-white: #ffffff;
   --hb-black: #050505;
-  --hb-muted: #7891ad;
-  --hb-border: #bfbdbb;
 }
 
 .site-header-inner {
@@ -274,8 +298,8 @@
 
 .site-footer {
   height: 322px;
-  background: #e6ecf4;
-  color: #6c93c4;
+  background: var(--hb-bg);
+  color: var(--hb-accent);
 }
 
 .site-footer a {
@@ -303,7 +327,7 @@
 
 .site-footer-brand-line {
   width: 60px;
-  border-top: 1px solid #bfbdbb;
+  border-top: 1px solid var(--hb-border);
 }
 
 .site-footer-brand-name {
@@ -338,7 +362,7 @@
 }
 
 .site-footer-phone {
-  color: #6c93c4;
+  color: var(--hb-accent);
 }
 
 .site-footer-email {
@@ -374,7 +398,7 @@
   gap: 6px;
   justify-items: center;
   margin-top: 7px;
-  color: #6c93c4;
+  color: var(--hb-accent);
   font-size: 14px;
   font-weight: 300;
   line-height: 1.5;
@@ -399,7 +423,7 @@
 .site-footer-legal {
   display: flex;
   align-items: center;
-  border-top: 1px solid #bfbdbb;
+  border-top: 1px solid var(--hb-border);
 }
 
 .site-footer-copyright {
@@ -414,7 +438,7 @@
 .site-footer-social {
   justify-content: center;
   gap: 20px;
-  color: #6c93c4;
+  color: var(--hb-accent);
 }
 
 .site-footer-social svg {
@@ -436,7 +460,7 @@
   justify-self: end;
   flex-wrap: wrap;
   gap: 40px;
-  color: #6c93c4;
+  color: var(--hb-accent);
   font-size: 12px;
   font-weight: 300;
   line-height: 2.1;
@@ -555,6 +579,26 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-hb-accent: var(--hb-accent);
+  --color-hb-bg: var(--hb-bg);
+  --color-hb-btn: var(--hb-btn);
+  --color-hb-btn-hover: var(--hb-btn-hover);
+  --color-hb-btn2: var(--hb-btn2);
+  --color-hb-btn2-hover: var(--hb-btn2-hover);
+  --color-hb-light: var(--hb-light);
+  --color-hb-bar: var(--hb-bar);
+  --color-hb-border: var(--hb-border);
+  --color-hb-deep: var(--hb-deep);
+  --color-hb-deep-hover: var(--hb-deep-hover);
+  --color-hb-soft-btn: var(--hb-soft-btn);
+  --color-hb-soft-btn-alt: var(--hb-soft-btn-alt);
+  --color-hb-mid: var(--hb-mid);
+  --color-hb-pdp-btn: var(--hb-pdp-btn);
+  --color-hb-card-tint: var(--hb-card-tint);
+  --color-hb-line: var(--hb-line);
+  --color-hb-line-soft: var(--hb-line-soft);
+  --color-hb-overlay: var(--hb-overlay);
+  --color-hb-muted: var(--hb-muted);
   --font-sans: var(--font-kanit), Kanit, Arial, Helvetica, sans-serif;
   --font-heading: var(--font-kanit), Kanit, Arial, Helvetica, sans-serif;
   --font-mono: "Courier New", Courier, monospace;
@@ -624,7 +668,7 @@ h6 {
   left: 50%;
   width: 13px;
   height: 13px;
-  background: rgba(108, 147, 196, 0.46);
+  background: color-mix(in srgb, var(--hb-accent) 46%, transparent);
   border-radius: inherit;
   transform: translate(-50%, -50%);
   transition:
@@ -644,20 +688,20 @@ html.hb-cursor-visible .hb-cursor {
 html.hb-cursor-moving .hb-cursor {
   width: 74px;
   height: 74px;
-  border-color: rgba(108, 147, 196, 0.42);
+  border-color: color-mix(in srgb, var(--hb-accent) 42%, transparent);
 }
 
 html.hb-cursor-down .hb-cursor {
   width: 64px;
   height: 64px;
-  background: rgba(108, 147, 196, 0.06);
-  border-color: rgba(108, 147, 196, 0.58);
+  background: color-mix(in srgb, var(--hb-accent) 6%, transparent);
+  border-color: color-mix(in srgb, var(--hb-accent) 58%, transparent);
 }
 
 html.hb-cursor-down .hb-cursor span {
   width: 11px;
   height: 11px;
-  background: rgba(108, 147, 196, 0.58);
+  background: color-mix(in srgb, var(--hb-accent) 58%, transparent);
 }
 
 html.hb-cursor-text .hb-cursor {
@@ -721,7 +765,7 @@ html.hb-cursor-text .hb-cursor {
 
 .hb-hero-fallback {
   background:
-    linear-gradient(130deg, rgba(230, 236, 244, 0.2), rgba(108, 147, 196, 0.2)),
+    linear-gradient(130deg, color-mix(in srgb, var(--hb-bg) 20%, transparent), color-mix(in srgb, var(--hb-accent) 20%, transparent)),
     url("/images/our-story-products.jpg") center/cover;
 }
 

@@ -75,16 +75,16 @@ export function OrderTrackingView({
     .join(", ");
 
   return (
-    <main className="min-h-[70vh] bg-[#e6ecf4] px-4 py-14 text-[#171412] md:py-24">
+    <main className="min-h-[70vh] bg-hb-bg px-4 py-14 text-[#171412] md:py-24">
       <div className="mx-auto max-w-4xl">
-        <Link className="text-sm text-[#6c93c4] underline-offset-4 hover:underline" href="/track-order">
+        <Link className="text-sm text-hb-accent underline-offset-4 hover:underline" href="/track-order">
           Track another order
         </Link>
 
         <div className="mt-6 bg-white p-6 shadow-sm md:p-10">
-          <div className="flex flex-col gap-5 border-b border-[#e6ecf4] pb-8 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex flex-col gap-5 border-b border-hb-bg pb-8 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#6c93c4]">
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-hb-accent">
                 Order {order.order_number ?? order.id}
               </p>
               <h1 className="mt-3 text-3xl font-medium tracking-[-0.03em]">
@@ -99,7 +99,7 @@ export function OrderTrackingView({
                 </p>
               ) : null}
             </div>
-            <p className="text-2xl font-semibold text-[#6c93c4]">
+            <p className="text-2xl font-semibold text-hb-accent">
               {money(order, order.total)}
             </p>
           </div>
@@ -113,7 +113,7 @@ export function OrderTrackingView({
               {progressStatuses.map((label, index) => (
                 <li className="min-w-0" key={label}>
                   <div
-                    className={`h-1.5 ${index <= step ? "bg-[#6c93c4]" : "bg-[#dfe5ed]"}`}
+                    className={`h-1.5 ${index <= step ? "bg-hb-accent" : "bg-hb-line"}`}
                   />
                   <p
                     className={`mt-3 text-[11px] sm:text-xs ${
@@ -127,10 +127,10 @@ export function OrderTrackingView({
             </ol>
           )}
 
-          <div className="mt-10 grid gap-8 border-t border-[#e6ecf4] pt-8 md:grid-cols-[1.25fr_0.75fr]">
+          <div className="mt-10 grid gap-8 border-t border-hb-bg pt-8 md:grid-cols-[1.25fr_0.75fr]">
             <section>
               <h2 className="text-lg font-semibold">Order details</h2>
-              <div className="mt-5 divide-y divide-[#edf1f7] border-y border-[#edf1f7]">
+              <div className="mt-5 divide-y divide-hb-line-soft border-y border-hb-line-soft">
                 {items.map((item) => (
                   <div className="flex items-start justify-between gap-5 py-4" key={item.id}>
                     <div>
@@ -158,7 +158,7 @@ export function OrderTrackingView({
                   <dt className="text-[#6c7180]">Delivery</dt>
                   <dd>{money(order, order.shipping_fee)}</dd>
                 </div>
-                <div className="flex justify-between gap-4 border-t border-[#edf1f7] pt-3 text-base font-semibold">
+                <div className="flex justify-between gap-4 border-t border-hb-line-soft pt-3 text-base font-semibold">
                   <dt>Total</dt>
                   <dd>{money(order, order.total)}</dd>
                 </div>

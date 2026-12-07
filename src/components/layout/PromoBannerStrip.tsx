@@ -4,6 +4,7 @@ import type { Ref } from "react";
 import { X } from "lucide-react";
 
 import { isExternalHref, type StorefrontPromoBanner } from "@/lib/promo-banners/storefront";
+import { themeStoredColor } from "@/theme/christmas/config";
 
 export type PromoBannerStripContent = Omit<StorefrontPromoBanner, "id" | "dismissKey">;
 
@@ -25,9 +26,11 @@ export function PromoBannerStrip({
   const hasCta = Boolean(banner.cta_label?.trim() && (banner.cta_href?.trim() || preview));
   const ctaClassName =
     "shrink-0 rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide transition hover:opacity-85";
+  // The admin preview always shows the stored colours; the storefront follows the seasonal theme.
+  const color = (value: string) => (preview ? value : themeStoredColor(value));
   const ctaStyle = {
-    backgroundColor: banner.button_background_color,
-    color: banner.button_text_color,
+    backgroundColor: color(banner.button_background_color),
+    color: color(banner.button_text_color),
   };
 
   let cta = null;
@@ -56,7 +59,7 @@ export function PromoBannerStrip({
       className="relative w-full"
       ref={stripRef}
       role={preview ? undefined : "region"}
-      style={{ backgroundColor: banner.background_color, color: banner.text_color }}
+      style={{ backgroundColor: color(banner.background_color), color: color(banner.text_color) }}
     >
       <div
         className={`mx-auto flex min-h-11 max-w-7xl flex-wrap items-center justify-center gap-x-3 gap-y-1.5 py-2 text-center text-sm font-medium ${paddingClassName}`}

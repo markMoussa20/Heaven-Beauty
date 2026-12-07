@@ -61,11 +61,11 @@ export default async function ProductPage({
     .slice(0, 4);
 
   return (
-    <main className="bg-[#e6ecf4] text-[#6c93c4]">
+    <main className="bg-hb-bg text-hb-accent">
       <ProductDetail imageUrls={imageUrls} item={item} />
       {relatedItems.length > 0 ? (
         <section className="mx-auto max-w-7xl px-5 pb-16 pt-4 sm:px-8 lg:px-10 lg:pb-24">
-          <h2 className="text-[28px] font-normal text-[#6c93c4] sm:text-4xl">Related Products</h2>
+          <h2 className="text-[28px] font-normal text-hb-accent sm:text-4xl">Related Products</h2>
           <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
             {relatedItems.map((relatedItem) => (
               <ProductCard item={relatedItem} key={relatedItem.id} />

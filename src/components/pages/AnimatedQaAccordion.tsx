@@ -13,7 +13,7 @@ export function AnimatedQaAccordion({ item }: { item: PublicPageFaqItem }) {
       <button
         aria-controls={answerId}
         aria-expanded={isOpen}
-        className="w-full py-5 text-left text-base font-light leading-tight text-[#6c93c4] outline-none transition duration-300 hover:text-black focus-visible:text-black"
+        className="w-full py-5 text-left text-base font-light leading-tight text-hb-accent outline-none transition duration-300 hover:text-black focus-visible:text-black"
         onClick={() => setIsOpen((current) => !current)}
         type="button"
       >
@@ -25,7 +25,7 @@ export function AnimatedQaAccordion({ item }: { item: PublicPageFaqItem }) {
         id={answerId}
       >
         <div className="overflow-hidden">
-          <p className="max-w-[760px] pb-7 text-base font-light leading-[1.6] text-[#6c93c4]">
+          <p className="max-w-[760px] pb-7 text-base font-light leading-[1.6] text-hb-accent">
             {item.answer}
           </p>
         </div>

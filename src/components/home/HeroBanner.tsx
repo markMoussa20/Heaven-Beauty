@@ -9,6 +9,10 @@ import type {
 } from "react";
 import { useEffect, useRef, useState } from "react";
 
+import { CHRISTMAS_THEME_ENABLED } from "@/theme/christmas/config";
+import { HangingBaubles } from "@/theme/christmas/HangingBaubles";
+import { SnowDrift } from "@/theme/christmas/SnowDrift";
+
 type HeroBannerProps = {
   hero: SiteContent;
 };
@@ -185,7 +189,7 @@ export function HeroBanner({ hero }: HeroBannerProps) {
 
   return (
     <section
-      className={`relative h-[550px] touch-pan-y select-none overflow-hidden bg-[#e6ecf4] md:touch-pan-y ${
+      className={`relative h-[550px] touch-pan-y select-none overflow-hidden bg-hb-bg md:touch-pan-y ${
         isDragging ? "cursor-grabbing" : "cursor-grab"
       }`}
       onMouseEnter={() => setIsPaused(true)}
@@ -236,7 +240,7 @@ export function HeroBanner({ hero }: HeroBannerProps) {
                     {title}
                   </p>
                   <a
-                    className="pointer-events-auto inline-flex min-h-11 items-center border-2 border-white bg-transparent px-5 py-[15px] text-xs font-semibold leading-[1.2] text-white shadow-sm transition duration-300 hover:bg-white hover:text-[#6c93c4] md:py-4 md:text-sm"
+                    className="pointer-events-auto inline-flex min-h-11 items-center border-2 border-white bg-transparent px-5 py-[15px] text-xs font-semibold leading-[1.2] text-white shadow-sm transition duration-300 hover:bg-white hover:text-hb-accent md:py-4 md:text-sm"
                     href={ctaHref}
                   >
                     {ctaLabel}
@@ -248,6 +252,12 @@ export function HeroBanner({ hero }: HeroBannerProps) {
           );
         })}
       </div>
+      {CHRISTMAS_THEME_ENABLED ? (
+        <>
+          <HangingBaubles />
+          <SnowDrift className="absolute inset-x-0 bottom-0 z-[3]" seed={5} />
+        </>
+      ) : null}
     </section>
   );
 }

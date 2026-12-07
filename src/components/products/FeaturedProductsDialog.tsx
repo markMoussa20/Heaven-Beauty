@@ -19,7 +19,7 @@ export function FeaturedProductsDialog({
   return (
     <>
       <button
-        className="mt-8 inline-flex min-h-[46px] min-w-[70px] items-center justify-center bg-[#aac2e4] px-5 py-[15px] text-[13px] font-medium leading-[1.2] text-white transition duration-300 hover:bg-[#98b5dd] md:mt-[68px]"
+        className="mt-8 inline-flex min-h-[46px] min-w-[70px] items-center justify-center bg-hb-btn2 px-5 py-[15px] text-[13px] font-medium leading-[1.2] text-white transition duration-300 hover:bg-hb-btn2-hover md:mt-[68px]"
         onClick={() => setIsOpen(true)}
         type="button"
       >
@@ -29,7 +29,7 @@ export function FeaturedProductsDialog({
       {isOpen ? (
         <div
           aria-modal="true"
-          className="fixed inset-0 z-[100] flex items-end bg-[#172234]/45 px-4 py-5 backdrop-blur-sm sm:items-center sm:justify-center sm:p-8"
+          className="fixed inset-0 z-[100] flex items-end bg-hb-overlay/45 px-4 py-5 backdrop-blur-sm sm:items-center sm:justify-center sm:p-8"
           role="dialog"
         >
           <button
@@ -38,7 +38,7 @@ export function FeaturedProductsDialog({
             onClick={() => setIsOpen(false)}
             type="button"
           />
-          <div className="relative max-h-[86vh] w-full overflow-y-auto bg-[#e6ecf4] p-4 text-[#6c93c4] shadow-2xl sm:max-w-[760px] sm:p-7">
+          <div className="relative max-h-[86vh] w-full overflow-y-auto bg-hb-bg p-4 text-hb-accent shadow-2xl sm:max-w-[760px] sm:p-7">
             <div className="mb-5 flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-medium uppercase tracking-[0.22em]">
@@ -49,7 +49,7 @@ export function FeaturedProductsDialog({
                 </h2>
               </div>
               <button
-                className="grid size-10 shrink-0 place-items-center border border-[#6c93c4]/25 text-2xl leading-none transition hover:bg-white"
+                className="grid size-10 shrink-0 place-items-center border border-hb-accent/25 text-2xl leading-none transition hover:bg-white"
                 onClick={() => setIsOpen(false)}
                 type="button"
               >

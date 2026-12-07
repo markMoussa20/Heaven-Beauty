@@ -61,11 +61,11 @@ export function ShopCatalog({
 
   return (
     <div>
-      <div className="relative mb-8 text-[#6c93c4]" ref={sortMenuRef}>
+      <div className="relative mb-8 text-hb-accent" ref={sortMenuRef}>
         <button
           aria-expanded={isMenuOpen}
           aria-haspopup="menu"
-          className="flex h-12 w-full items-center justify-between border-b border-[#6c93c4]/55 text-left text-sm font-normal"
+          className="flex h-12 w-full items-center justify-between border-b border-hb-accent/55 text-left text-sm font-normal"
           onClick={() => setIsMenuOpen((open) => !open)}
           type="button"
         >
@@ -73,11 +73,11 @@ export function ShopCatalog({
           <ChevronDown aria-hidden="true" className={`h-5 w-5 transition ${isMenuOpen ? "rotate-180" : ""}`} />
         </button>
         {isMenuOpen ? (
-          <div className="absolute inset-x-0 top-full z-20 border border-[#6c93c4]/35 bg-white py-1 shadow-lg" role="menu">
+          <div className="absolute inset-x-0 top-full z-20 border border-hb-accent/35 bg-white py-1 shadow-lg" role="menu">
             {sortOptions.map((option) => (
               <button
-                className={`block w-full px-4 py-3 text-left text-sm transition hover:bg-[#e6ecf4] ${
-                  option.value === sort ? "bg-[#e6ecf4] font-medium" : "font-light"
+                className={`block w-full px-4 py-3 text-left text-sm transition hover:bg-hb-bg ${
+                  option.value === sort ? "bg-hb-bg font-medium" : "font-light"
                 }`}
                 key={option.value}
                 onClick={() => {

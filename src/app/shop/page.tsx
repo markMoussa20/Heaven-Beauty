@@ -44,7 +44,7 @@ export default async function ShopPage({
     : products;
 
   return (
-    <main className="bg-[#e6ecf4] pt-8 md:pt-32 text-[#6c93c4]">
+    <main className="bg-hb-bg pt-8 md:pt-32 text-hb-accent">
       <section className={`${shell} pb-10 pt-8 text-center sm:pb-12 sm:pt-10`}>
         {page.subtitle ? (
           <p className="text-sm font-medium uppercase tracking-[0.28em]">
@@ -60,7 +60,7 @@ export default async function ShopPage({
           </p>
         ) : null}
         {searchQuery ? (
-          <p className="mt-4 text-sm font-light text-[#6c93c4]">
+          <p className="mt-4 text-sm font-light text-hb-accent">
             {visibleProducts.length} result{visibleProducts.length === 1 ? "" : "s"} for &ldquo;{q.trim()}&rdquo;
           </p>
         ) : null}

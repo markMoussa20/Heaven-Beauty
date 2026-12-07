@@ -14,7 +14,10 @@ import { PublicOnly } from "@/components/layout/PublicOnly";
 import { SoftCursor } from "@/components/layout/SoftCursor";
 import { getActiveCountries, getSelectedCountryCode } from "@/lib/country";
 import { getActivePromoBanner } from "@/lib/promo-banners/active";
+import { CHRISTMAS_THEME_CLASS, CHRISTMAS_THEME_ENABLED } from "@/theme/christmas/config";
+import { Snowfall } from "@/theme/christmas/Snowfall";
 import "./globals.css";
+import "@/theme/christmas/christmas.css";
 
 const kanit = Kanit({
   subsets: ["latin"],
@@ -49,7 +52,12 @@ export default async function RootLayout({
       );
 
   return (
-    <html lang="en" className={`${kanit.variable} h-full antialiased`}>
+    <html
+      lang="en"
+      className={`${kanit.variable} h-full antialiased${
+        CHRISTMAS_THEME_ENABLED && !isAdminRoute ? ` ${CHRISTMAS_THEME_CLASS}` : ""
+      }`}
+    >
       <body className="flex min-h-full flex-col bg-zinc-50 text-zinc-950">
         <MetaPixel />
         <TikTokPixel />
@@ -67,6 +75,7 @@ export default async function RootLayout({
                 <Header />
                 <CartDrawer />
                 <FloatingWhatsApp />
+                {CHRISTMAS_THEME_ENABLED ? <Snowfall /> : null}
               </PublicOnly>
             ) : null}
             <main className="flex-1 overflow-x-clip">{children}</main>

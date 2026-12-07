@@ -14,13 +14,17 @@ import {
   getProductImageUrl,
 } from "@/lib/storage/product-images";
 import type { CountryItemWithProduct } from "@/types/database";
+import { ProductCardDecoration, type CardDecoration } from "@/theme/christmas/SantaArt";
 
 type ProductCardProps = {
+  /** Optional seasonal overlay on the image corner (aria-hidden, takes no clicks). */
+  decoration?: CardDecoration | null;
   item: CountryItemWithProduct;
   variant?: "catalog" | "dialog";
 };
 
 export function ProductCard({
+  decoration = null,
   item,
   variant = "catalog",
 }: ProductCardProps) {
@@ -75,10 +79,13 @@ export function ProductCard({
 
   return (
     <article
-      className={`group flex flex-col text-[#6c93c4] ${
+      className={`group flex flex-col text-hb-accent ${
+        decoration ? "relative " : ""
+      }${
         isDialog ? "gap-3" : "gap-4"
       }`}
     >
+      {decoration ? <ProductCardDecoration kind={decoration} /> : null}
       <div className="bg-white">
         <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-white">
           {productHref ? <Link aria-label={`View ${product.name}`} className="absolute inset-0 z-[1]" href={productHref} /> : null}
@@ -92,13 +99,13 @@ export function ProductCard({
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center bg-white px-8 text-center">
-              <span className="text-xs font-medium uppercase tracking-[0.24em] text-[#6c93c4]">
+              <span className="text-xs font-medium uppercase tracking-[0.24em] text-hb-accent">
                 Heaven Beauty
               </span>
-              <span className="mt-8 flex h-28 w-24 rotate-[-28deg] items-end justify-center rounded-[2rem] border border-[#e6ecf4] bg-[#f8fbff] pb-4">
+              <span className="mt-8 flex h-28 w-24 rotate-[-28deg] items-end justify-center rounded-[2rem] border border-hb-bg bg-hb-card-tint pb-4">
                 <span className="h-16 w-14 rounded-[1.5rem] bg-[#d48a8a]/70" />
               </span>
-              <span className="mt-7 text-sm font-light text-[#6c93c4]">
+              <span className="mt-7 text-sm font-light text-hb-accent">
                 Product image coming soon
               </span>
             </div>
@@ -114,7 +121,7 @@ export function ProductCard({
           <div className="min-h-0 sm:min-h-14">
             {productHref ? (
               <Link
-                className={`line-clamp-2 font-normal text-[#6c93c4] transition hover:opacity-70 ${
+                className={`line-clamp-2 font-normal text-hb-accent transition hover:opacity-70 ${
                   isDialog
                     ? "text-base leading-6"
                     : "text-sm leading-5 sm:text-lg sm:leading-7"
@@ -125,7 +132,7 @@ export function ProductCard({
               </Link>
             ) : (
               <h3
-                className={`line-clamp-2 font-normal text-[#6c93c4] ${
+                className={`line-clamp-2 font-normal text-hb-accent ${
                   isDialog
                     ? "text-base leading-6"
                     : "text-sm leading-5 sm:text-lg sm:leading-7"
@@ -137,14 +144,14 @@ export function ProductCard({
           </div>
           <div className="mt-2">
             <p
-              className={`flex flex-wrap items-center gap-x-2 gap-y-1 font-normal text-[#6c93c4] ${
+              className={`flex flex-wrap items-center gap-x-2 gap-y-1 font-normal text-hb-accent ${
                 isDialog ? "text-sm" : "text-xs sm:text-sm"
               }`}
             >
               {pricing.isDiscounted ? (
                 <>
                   <span className="sr-only">Original price</span>
-                  <s className="text-[#6c93c4]/60 line-through">
+                  <s className="text-hb-accent/60 line-through">
                     {country.currency_symbol}
                     {formatPrice(pricing.original)}
                   </s>
@@ -169,7 +176,7 @@ export function ProductCard({
         </div>
       </div>
       <button
-        className={`w-full rounded-[3px] bg-[#a8c7ea] px-5 font-normal text-white transition duration-300 hover:bg-[#8eb2dc] ${
+        className={`w-full rounded-[3px] bg-hb-btn px-5 font-normal text-white transition duration-300 hover:bg-hb-btn-hover ${
           isDialog
             ? "min-h-12 py-3 text-base"
             : "min-h-12 py-3 text-sm sm:min-h-14 sm:py-4 sm:text-base"

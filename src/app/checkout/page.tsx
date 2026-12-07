@@ -31,7 +31,7 @@ export default async function CheckoutPage() {
 
   if (!country) {
     return (
-      <div className="bg-[#e6ecf4] px-4 py-20 text-center text-[#6c93c4]">
+      <div className="bg-hb-bg px-4 py-20 text-center text-hb-accent">
         <h1 className="text-4xl font-medium">Checkout is unavailable</h1>
         <p className="mt-4 text-sm">Add an active country before accepting orders.</p>
       </div>

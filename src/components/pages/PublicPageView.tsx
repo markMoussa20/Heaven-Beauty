@@ -36,7 +36,7 @@ export function PublicPageView({
   }
 
   return (
-    <main className="bg-[#e6ecf4] text-[#6c93c4]">
+    <main className="bg-hb-bg text-hb-accent">
       <section className="relative min-h-[72vh] overflow-hidden pt-8 md:pt-28">
         {page.image_url ? (
           <div className="absolute inset-0 opacity-45 hb-page-drift">
@@ -50,7 +50,7 @@ export function PublicPageView({
             />
           </div>
         ) : null}
-        <div className="absolute inset-0 bg-[#e6ecf4]/70" />
+        <div className="absolute inset-0 bg-hb-bg/70" />
         <div className={`${shell} relative flex min-h-[58vh] items-center py-20`}>
           <div className="max-w-4xl hb-fade-up">
             {page.subtitle ? (
@@ -68,7 +68,7 @@ export function PublicPageView({
             ) : null}
             {page.cta_label && page.cta_href ? (
               <Link
-                className="mt-10 inline-flex bg-[#9eb9d9] px-7 py-4 text-sm font-medium uppercase tracking-wide text-white transition hover:bg-[#6c93c4]"
+                className="mt-10 inline-flex bg-hb-soft-btn px-7 py-4 text-sm font-medium uppercase tracking-wide text-white transition hover:bg-hb-accent"
                 href={page.cta_href}
               >
                 {page.cta_label}
@@ -81,7 +81,7 @@ export function PublicPageView({
       {page.slug !== "contact" ? (
         <section className={`${shell} py-16 lg:py-24`}>
           <div className="grid gap-10 lg:grid-cols-[0.75fr_1.25fr]">
-            <h2 className="text-4xl font-medium leading-tight text-[#7f9dd0]">
+            <h2 className="text-4xl font-medium leading-tight text-hb-mid">
               {page.subtitle ?? page.title}
             </h2>
             <div className="space-y-8 text-lg font-light leading-9">
@@ -115,10 +115,10 @@ function PolicyPageView({
       : splitPageTitle(page.title);
 
   return (
-    <main className="bg-[#e6ecf4] text-[#6c93c4]">
+    <main className="bg-hb-bg text-hb-accent">
       <section className={`${shell} pb-20 pt-12 md:pt-32 lg:pb-28 lg:pt-44`}>
         <div className="hb-fade-up max-w-[980px]">
-          <h1 className="text-[2.35rem] font-normal leading-[1.08] text-[#6c93c4] sm:text-[4.4rem] lg:text-[5.4rem]">
+          <h1 className="text-[2.35rem] font-normal leading-[1.08] text-hb-accent sm:text-[4.4rem] lg:text-[5.4rem]">
             {titleLines[0]}
             {titleLines[1] ? (
               <span className="mt-1 block sm:mt-4">{titleLines[1]}</span>
@@ -129,10 +129,10 @@ function PolicyPageView({
         <div className="mt-9 max-w-[1120px] space-y-14 sm:mt-16 sm:space-y-20 lg:mt-20 lg:space-y-24">
           {sections.map((section) => (
             <section className="max-w-[860px] hb-fade-up" key={section.heading}>
-              <h2 className="text-xl font-normal leading-snug text-[#6c93c4] sm:text-2xl">
+              <h2 className="text-xl font-normal leading-snug text-hb-accent sm:text-2xl">
                 {section.heading}
               </h2>
-              <div className="mt-7 space-y-6 text-base font-light leading-[1.65] text-[#6c93c4] sm:text-lg">
+              <div className="mt-7 space-y-6 text-base font-light leading-[1.65] text-hb-accent sm:text-lg">
                 {section.paragraphs.map((paragraph) => (
                   <p key={paragraph}>{renderTextWithLinks(paragraph)}</p>
                 ))}
@@ -153,15 +153,15 @@ function FaqPageView({
   const groups = groupFaqItems(faqItems);
 
   return (
-    <main className="bg-[#e6ecf4] text-[#6c93c4]">
+    <main className="bg-hb-bg text-hb-accent">
       <section className={`${shell} pb-20 pt-12 md:pt-32 lg:pb-28 lg:pt-44`}>
         <div className="hb-fade-up max-w-[980px]">
-          <h1 className="text-[2.35rem] font-normal leading-[1.08] text-[#6c93c4] sm:text-[4.4rem] lg:text-[5.4rem]">
+          <h1 className="text-[2.35rem] font-normal leading-[1.08] text-hb-accent sm:text-[4.4rem] lg:text-[5.4rem]">
             Frequently
             <span className="mt-1 block sm:mt-4">Asked Questions</span>
           </h1>
           <a
-            className="mt-10 inline-flex text-base font-light leading-relaxed text-[#6c93c4] transition duration-300 hover:text-black"
+            className="mt-10 inline-flex text-base font-light leading-relaxed text-hb-accent transition duration-300 hover:text-black"
             href="mailto:info@myheavenbeauty.com"
           >
             info@myheavenbeauty.com
@@ -193,10 +193,10 @@ function QaCollection({
     >
       {groups.map((group) => (
         <section className="hb-fade-up" key={group.title}>
-          <h2 className="text-xl font-normal leading-snug text-[#6c93c4] sm:text-2xl">
+          <h2 className="text-xl font-normal leading-snug text-hb-accent sm:text-2xl">
             {group.title}
           </h2>
-            <div className="mt-4 divide-y divide-[#6c93c4]/18 border-y border-[#6c93c4]/18 sm:mt-6">
+            <div className="mt-4 divide-y divide-hb-accent/18 border-y border-hb-accent/18 sm:mt-6">
             {group.items.map((item) => (
               <AnimatedQaAccordion item={item} key={item.id} />
             ))}
@@ -223,23 +223,23 @@ function OurStoryPageView({
   const beginningParagraphs = sections[2]?.paragraphs ?? [];
 
   return (
-    <main className="overflow-hidden bg-[#e6ecf4] text-[#6c93c4]">
+    <main className="overflow-hidden bg-hb-bg text-hb-accent">
       <section className="relative px-5 pb-12 pt-14 text-center md:px-8 md:pb-16 md:pt-24 lg:pb-20 lg:pt-32">
         <div className="mx-auto max-w-[760px]">
-          <p className="text-[11px] font-medium uppercase tracking-[0.34em] text-[#6c93c4]/80 sm:text-xs">
+          <p className="text-[11px] font-medium uppercase tracking-[0.34em] text-hb-accent/80 sm:text-xs">
             Behind the glow
           </p>
           <div className="mt-5 flex items-center justify-center gap-4 sm:gap-7">
-            <span className="h-px w-10 bg-[#86a3d3]/45 sm:w-20" aria-hidden="true" />
-            <h1 className="whitespace-nowrap text-[2.75rem] font-light leading-none tracking-[-0.04em] text-[#6c93c4] sm:text-[4rem] lg:text-[5rem]">
+            <span className="h-px w-10 bg-hb-bar/45 sm:w-20" aria-hidden="true" />
+            <h1 className="whitespace-nowrap text-[2.75rem] font-light leading-none tracking-[-0.04em] text-hb-accent sm:text-[4rem] lg:text-[5rem]">
               Our{" "}
-              <span className="font-serif text-[1.08em] font-normal italic text-[#86a3d3]">
+              <span className="font-serif text-[1.08em] font-normal italic text-hb-bar">
                 Story
               </span>
             </h1>
-            <span className="h-px w-10 bg-[#86a3d3]/45 sm:w-20" aria-hidden="true" />
+            <span className="h-px w-10 bg-hb-bar/45 sm:w-20" aria-hidden="true" />
           </div>
-          <p className="mx-auto mt-6 max-w-[440px] text-[15px] font-light leading-relaxed text-[#6c93c4]/85 sm:text-base">
+          <p className="mx-auto mt-6 max-w-[440px] text-[15px] font-light leading-relaxed text-hb-accent/85 sm:text-base">
             Beauty made effortless, intentional, and true to you.
           </p>
         </div>
@@ -248,10 +248,10 @@ function OurStoryPageView({
       <section className="relative mb-20 lg:-mt-[50px] lg:mb-[140px]">
         <div className="mx-auto w-full max-w-[1260px] px-5 pb-20 pt-16 lg:px-0 lg:pb-[116px] lg:pt-[105px]">
           <div className="lg:w-[60%]">
-            <h2 className="text-[28px] font-normal leading-[1.3] text-[#6c93c4]">
+            <h2 className="text-[28px] font-normal leading-[1.3] text-hb-accent">
               {page.subtitle ?? "The story"}
             </h2>
-            <p className="mt-5 text-[16px] font-light leading-[1.6] text-[#6c93c4]">
+            <p className="mt-5 text-[16px] font-light leading-[1.6] text-hb-accent">
               {intro}
             </p>
 
@@ -267,7 +267,7 @@ function OurStoryPageView({
               </div>
             ) : null}
 
-            <p className="mt-5 text-[16px] font-light leading-[1.6] text-[#6c93c4]">
+            <p className="mt-5 text-[16px] font-light leading-[1.6] text-hb-accent">
               <strong className="font-semibold">
                 {sections[1]?.heading ?? "The Heavenly Difference"}
               </strong>
@@ -282,13 +282,13 @@ function OurStoryPageView({
         <>
           <section className="mx-auto w-full max-w-[1050px] px-5 pb-4 pt-16 text-center lg:h-[213px] lg:px-0 lg:pt-[115px]">
             <ScrollTranslateY maxPixels={100}>
-              <h2 className="text-[28px] font-normal leading-[1.3] text-[#6c93c4]">
+              <h2 className="text-[28px] font-normal leading-[1.3] text-hb-accent">
                 {sections[2]?.heading ?? "The Beginning"}
               </h2>
             </ScrollTranslateY>
             {beginningParagraphs.map((paragraph) => (
               <ScrollTranslateY className="pt-5" key={paragraph} maxPixels={100}>
-                <p className="text-[16px] font-light leading-[1.6] text-[#6c93c4]">
+                <p className="text-[16px] font-light leading-[1.6] text-hb-accent">
                   {paragraph}
                 </p>
               </ScrollTranslateY>
@@ -319,7 +319,7 @@ function OurStoryPageView({
           {storyValues.map(({ label, Icon }) => (
             <div className="flex flex-col items-center" key={label}>
               <Icon aria-hidden="true" className="h-11 w-11 stroke-[1.25]" />
-              <h3 className="mt-[11px] w-full text-[16px] font-normal uppercase leading-6 text-[#6c93c4]">
+              <h3 className="mt-[11px] w-full text-[16px] font-normal uppercase leading-6 text-hb-accent">
                 {label}
               </h3>
             </div>
@@ -341,9 +341,9 @@ function LegalPageView({
   const sections = toLegalSections(bodyBlocks);
 
   return (
-    <main className="bg-[#e6ecf4] text-[#7f9dd0]">
+    <main className="bg-hb-bg text-hb-mid">
       <section className="mx-auto max-w-[1500px] px-6 pb-12 pt-12 md:pt-32 sm:px-10 sm:pb-16 lg:pt-52">
-        <h1 className="hb-fade-up text-[2.6rem] font-medium leading-[1.05] tracking-normal text-[#86a3d3] sm:text-[6.5rem] sm:leading-[0.95] lg:text-[7.6rem]">
+        <h1 className="hb-fade-up text-[2.6rem] font-medium leading-[1.05] tracking-normal text-hb-bar sm:text-[6.5rem] sm:leading-[0.95] lg:text-[7.6rem]">
           <span>{firstTitleWord} ~</span>
           <span className="mt-2 block pl-[7vw] sm:mt-8">{titleRest.join(" ")}</span>
         </h1>
@@ -354,13 +354,13 @@ function LegalPageView({
           {sections.length > 0
             ? sections.map((section) => (
                 <section
-                  className="border-b border-[#7f9dd0]/20 pb-8"
+                  className="border-b border-hb-mid/20 pb-8"
                   key={section.heading}
                 >
-                  <h2 className="text-[1.75rem] font-medium leading-[1.2] text-[#7f9dd0] sm:text-5xl sm:leading-tight">
+                  <h2 className="text-[1.75rem] font-medium leading-[1.2] text-hb-mid sm:text-5xl sm:leading-tight">
                     {section.heading}
                   </h2>
-                  <div className="mt-5 space-y-5 text-base font-light leading-7 text-[#7f9dd0] sm:mt-6 sm:space-y-6 sm:text-lg sm:leading-8">
+                  <div className="mt-5 space-y-5 text-base font-light leading-7 text-hb-mid sm:mt-6 sm:space-y-6 sm:text-lg sm:leading-8">
                     {section.paragraphs.map((paragraph) => (
                       <p key={paragraph}>{renderTextWithLinks(paragraph)}</p>
                     ))}

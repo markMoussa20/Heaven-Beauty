@@ -1,6 +1,8 @@
 import Link from "@/components/ui/IntentPrefetchLink";
 
 import { getFooterContent } from "@/lib/site-content";
+import { CHRISTMAS_THEME_ENABLED } from "@/theme/christmas/config";
+import { SnowDrift } from "@/theme/christmas/SnowDrift";
 
 const footerGroups = [
   { key: "about", label: "About", links: ["Our Story"] },
@@ -104,7 +106,13 @@ export async function Footer() {
   );
 
   return (
-    <footer className="site-footer">
+    <footer className={`site-footer${CHRISTMAS_THEME_ENABLED ? " relative" : ""}`}>
+      {CHRISTMAS_THEME_ENABLED ? (
+        <SnowDrift
+          className="absolute inset-x-0 top-[-30px] z-[3] md:top-[-50px]"
+          seed={9}
+        />
+      ) : null}
       <div className="site-footer-brand">
         <div className="site-footer-brand-row">
           <span className="site-footer-brand-line" aria-hidden="true" />

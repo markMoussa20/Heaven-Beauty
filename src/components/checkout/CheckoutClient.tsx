@@ -250,7 +250,7 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
 
   if (state?.ok) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-20 text-center text-[#6c93c4]">
+      <div className="mx-auto max-w-2xl px-4 py-20 text-center text-hb-accent">
         <p className="text-sm font-medium uppercase tracking-[0.28em]">
           Order received
         </p>
@@ -264,7 +264,7 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
         </p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link
-            className="inline-flex bg-[#9eb9d9] px-7 py-4 text-sm font-medium text-white transition hover:bg-[#6c93c4]"
+            className="inline-flex bg-hb-soft-btn px-7 py-4 text-sm font-medium text-white transition hover:bg-hb-accent"
             href={
               state.trackingToken
                 ? `/track-order/${state.trackingToken}`
@@ -274,7 +274,7 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
             View order details
           </Link>
           <Link
-            className="inline-flex border border-[#6c93c4]/30 bg-white px-7 py-4 text-sm font-medium text-[#6c93c4] transition hover:border-[#6c93c4]"
+            className="inline-flex border border-hb-accent/30 bg-white px-7 py-4 text-sm font-medium text-hb-accent transition hover:border-hb-accent"
             href="/"
           >
             Continue shopping
@@ -285,7 +285,7 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
   }
 
   return (
-    <div className="bg-[#e6ecf4] pt-8 md:pt-28 text-[#6c93c4]">
+    <div className="bg-hb-bg pt-8 md:pt-28 text-hb-accent">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-8 lg:grid-cols-[1fr_420px] lg:px-8 lg:py-12">
         <form
           className="space-y-8"
@@ -306,7 +306,7 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
           ) : null}
 
           <section className="space-y-4">
-            <h1 className="text-3xl font-medium text-[#6c93c4]">Checkout</h1>
+            <h1 className="text-3xl font-medium text-hb-accent">Checkout</h1>
             {clientCheck || failedState ? (
               <div
                 className="border border-red-300 bg-red-50 px-4 py-4 text-sm leading-6 text-red-800"
@@ -318,14 +318,14 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
             ) : null}
             {pricesUpdated ? (
               <div
-                className="border border-[#6c93c4]/20 bg-white px-4 py-3 text-sm leading-6"
+                className="border border-hb-accent/20 bg-white px-4 py-3 text-sm leading-6"
                 role="status"
               >
                 Some prices in your cart were updated.
               </div>
             ) : null}
             {!cartMatchesCountry ? (
-              <div className="border border-[#6c93c4]/20 bg-white px-4 py-3 text-sm leading-6">
+              <div className="border border-hb-accent/20 bg-white px-4 py-3 text-sm leading-6">
                 Your cart contains items from another country. Switch back to{" "}
                 {cartCountryCode} or{" "}
                 <button
@@ -371,7 +371,7 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
 
           <section className="space-y-4">
             <h2 className="text-2xl font-medium text-[#171412]">Delivery</h2>
-            <p className="border border-[#6c93c4]/15 bg-white px-4 py-3 text-sm text-[#6c93c4]">
+            <p className="border border-hb-accent/15 bg-white px-4 py-3 text-sm text-hb-accent">
               Delivering to {country.name}. Change country from the site header
               before checkout if needed.
             </p>
@@ -449,14 +449,14 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
             <CheckoutField error={fieldError("notes")} errorId="notes-error" label="Order notes">
               <textarea
                 {...fieldProps("notes")}
-                className="min-h-28 w-full border border-[#6c93c4]/20 bg-white px-4 py-3 text-[#171412] outline-none transition focus:border-[#6c93c4] aria-invalid:border-red-500 aria-invalid:bg-red-50/40"
+                className="min-h-28 w-full border border-hb-accent/20 bg-white px-4 py-3 text-[#171412] outline-none transition focus:border-hb-accent aria-invalid:border-red-500 aria-invalid:bg-red-50/40"
                 placeholder="Order notes"
               />
             </CheckoutField>
           </section>
 
           <button
-            className="flex w-full items-center justify-center gap-2 bg-[#6c93c4] px-7 py-4 text-sm font-medium uppercase tracking-wide text-white transition hover:bg-[#547cae] disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 bg-hb-accent px-7 py-4 text-sm font-medium uppercase tracking-wide text-white transition hover:bg-hb-deep-hover disabled:cursor-not-allowed disabled:opacity-60"
             disabled={submitDisabled}
             type="submit"
           >
@@ -468,14 +468,14 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
         </form>
 
         <aside className="h-fit bg-white p-6 text-[#171412] lg:sticky lg:top-28">
-          <div className="flex items-center justify-between border-b border-[#6c93c4]/15 pb-4">
+          <div className="flex items-center justify-between border-b border-hb-accent/15 pb-4">
             <h2 className="text-xl font-medium">Order summary</h2>
-            <span className="text-sm text-[#6c93c4]">
+            <span className="text-sm text-hb-accent">
               {count} {count === 1 ? "item" : "items"}
             </span>
           </div>
           {items.length > 0 ? (
-            <div className="divide-y divide-[#6c93c4]/10">
+            <div className="divide-y divide-hb-accent/10">
               {items.map((item) => (
                 <div className="flex gap-4 py-4" key={item.countryItemId}>
                   {item.imageUrl ? (
@@ -487,11 +487,11 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
                       width={80}
                     />
                   ) : (
-                    <div className="h-20 w-20 bg-[#e6ecf4]" />
+                    <div className="h-20 w-20 bg-hb-bg" />
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-2 text-sm font-medium">{item.name}</p>
-                    <p className="mt-1 text-sm text-[#6c93c4]">
+                    <p className="mt-1 text-sm text-hb-accent">
                       {lineOriginalUnitPrice(item) > item.unitPrice ? (
                         <>
                           <span className="sr-only">Original price</span>
@@ -504,7 +504,7 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
                     </p>
                     <div className="mt-3 flex items-center gap-2">
                       <button
-                        className="h-8 w-8 border border-[#6c93c4]/20 text-[#6c93c4]"
+                        className="h-8 w-8 border border-hb-accent/20 text-hb-accent"
                         onClick={() =>
                           updateQuantity(item.countryItemId, item.quantity - 1)
                         }
@@ -515,7 +515,7 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
                       <span className="w-8 text-center text-sm">{item.quantity}</span>
                       <button
                         aria-label={`Increase quantity of ${item.name}`}
-                        className="h-8 w-8 border border-[#6c93c4]/20 text-[#6c93c4] disabled:opacity-40"
+                        className="h-8 w-8 border border-hb-accent/20 text-hb-accent disabled:opacity-40"
                         disabled={item.quantity >= MAX_LINE_QUANTITY}
                         onClick={() =>
                           updateQuantity(item.countryItemId, item.quantity + 1)
@@ -525,7 +525,7 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
                         +
                       </button>
                       <button
-                        className="ml-auto text-xs uppercase tracking-wide text-[#6c93c4]"
+                        className="ml-auto text-xs uppercase tracking-wide text-hb-accent"
                         onClick={() => removeItem(item.countryItemId)}
                         type="button"
                       >
@@ -540,11 +540,11 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
               ))}
             </div>
           ) : (
-            <div className="py-10 text-center text-sm text-[#6c93c4]">
+            <div className="py-10 text-center text-sm text-hb-accent">
               Your cart is empty.
             </div>
           )}
-          <div className="space-y-3 border-t border-[#6c93c4]/15 pt-4 text-sm">
+          <div className="space-y-3 border-t border-hb-accent/15 pt-4 text-sm">
             <div className="flex justify-between">
               <span>Subtotal</span>
               <span>{money(originalSubtotal)}</span>
@@ -562,7 +562,7 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
               </div>
             ) : null}
             {delivery.amountToFree !== null && items.length > 0 ? (
-              <p className="bg-[#e6ecf4] px-3 py-2 text-xs text-[#6c93c4]">
+              <p className="bg-hb-bg px-3 py-2 text-xs text-hb-accent">
                 {discountTotal > 0
                   ? `Add ${money(delivery.amountToFree)} more (after discounts) for free delivery`
                   : `Add ${money(delivery.amountToFree)} more for free delivery`}
@@ -601,7 +601,7 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
               <span>{deliveryLabel}</span>
             </div>
           ) : null}
-          <div className="flex justify-between border-t border-[#6c93c4]/15 pt-3 text-base font-semibold">
+          <div className="flex justify-between border-t border-hb-accent/15 pt-3 text-base font-semibold">
             <span>Total</span>
             <span>{money(total)}</span>
           </div>
@@ -612,7 +612,7 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
 }
 
 const fieldClassName =
-  "h-14 w-full border border-[#6c93c4]/20 bg-white px-4 text-[#171412] outline-none transition focus:border-[#6c93c4] aria-invalid:border-red-500 aria-invalid:bg-red-50/40";
+  "h-14 w-full border border-hb-accent/20 bg-white px-4 text-[#171412] outline-none transition focus:border-hb-accent aria-invalid:border-red-500 aria-invalid:bg-red-50/40";
 
 /** Moves focus to the first shopper-fixable field that failed, in form order. */
 function focusFirstInvalid(
@@ -642,7 +642,7 @@ function CheckoutField({
   required?: boolean;
 }) {
   return (
-    <label className="grid gap-2 text-sm font-medium text-[#6c93c4]">
+    <label className="grid gap-2 text-sm font-medium text-hb-accent">
       <span>
         {label}
         {required ? <span className="ml-1 text-red-600">*</span> : null}

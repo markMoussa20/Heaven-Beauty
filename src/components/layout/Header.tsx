@@ -8,6 +8,8 @@ import { Menu, Search, ShoppingBag, X } from "lucide-react";
 
 import { useCart } from "@/components/cart/CartProvider";
 import { CountrySelector } from "@/components/country/CountrySelector";
+import { CHRISTMAS_THEME_ENABLED } from "@/theme/christmas/config";
+import { FairyLights } from "@/theme/christmas/FairyLights";
 
 export function Header() {
   const [isOpen, setIsOpen] = useState(false);
@@ -94,16 +96,17 @@ export function Header() {
 
   return (
     <header
-      className={`site-header sticky inset-x-0 top-0 z-40 bg-[#86a3d3] md:fixed md:top-[var(--promo-bar-offset,0px)] md:bg-transparent ${
+      className={`site-header sticky inset-x-0 top-0 z-40 bg-hb-bar md:fixed md:top-[var(--promo-bar-offset,0px)] md:bg-transparent ${
         isHidden && !isOpen ? "site-header-hidden" : ""
       }`}
     >
+      {CHRISTMAS_THEME_ENABLED ? <FairyLights /> : null}
       <div className="site-header-inner">
         <div className="flex items-center md:hidden">
           <button
             aria-expanded={isOpen}
             aria-label={isOpen ? "Close menu" : "Open menu"}
-            className="grid h-11 w-11 place-items-center text-[#6c93c4]"
+            className="grid h-11 w-11 place-items-center text-hb-accent"
             onClick={() => setIsOpen((value) => !value)}
             type="button"
           >
@@ -128,7 +131,7 @@ export function Header() {
         >
           <Image
             alt="Heaven Beauty"
-            className="site-header-logo-desktop hidden h-auto w-[209px] object-contain md:block"
+            className="hb-logo site-header-logo-desktop hidden h-auto w-[209px] object-contain md:block"
             height={155}
             priority
             src="/images/heaven-beauty-logo-desktop.png"
@@ -138,7 +141,7 @@ export function Header() {
           <Image
             alt=""
             aria-hidden="true"
-            className="h-auto w-full object-contain md:hidden"
+            className="hb-logo h-auto w-full object-contain md:hidden"
             height={153}
             priority
             src="/images/heaven-beauty-logo-mobile.png"
@@ -153,7 +156,7 @@ export function Header() {
           <button
             aria-label="Search products"
             aria-expanded={isSearchOpen}
-            className="grid h-11 w-11 place-items-center text-[#6c93c4] md:text-white"
+            className="grid h-11 w-11 place-items-center text-hb-accent md:text-white"
             onClick={() => setIsSearchOpen(true)}
             type="button"
           >
@@ -161,12 +164,12 @@ export function Header() {
           </button>
           <button
             aria-label={`Open cart with ${count} items`}
-            className="relative grid h-11 w-11 place-items-center text-[#6c93c4] md:hidden"
+            className="relative grid h-11 w-11 place-items-center text-hb-accent md:hidden"
             onClick={openCart}
             type="button"
           >
             <ShoppingBag className="h-7 w-7" />
-            <span className="absolute right-0 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-[#b7cdea] px-1 text-[10px] font-semibold text-white">
+            <span className="absolute right-0 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-hb-light px-1 text-[10px] font-semibold text-white">
               <span suppressHydrationWarning>{count}</span>
             </span>
           </button>
@@ -180,7 +183,7 @@ export function Header() {
         </div>
       </div>
       {isSearchOpen ? (
-        <div className="fixed inset-x-0 bottom-0 top-[calc(75.6px+var(--promo-bar-offset,0px))] z-50 bg-[#e6ecf4] px-5 py-8 md:absolute md:bottom-auto md:top-full md:border-t md:border-white/25 md:bg-white/95 md:px-8 md:py-5 md:shadow-[0_18px_40px_rgba(65,91,126,0.14)] md:backdrop-blur-xl">
+        <div className="fixed inset-x-0 bottom-0 top-[calc(75.6px+var(--promo-bar-offset,0px))] z-50 bg-hb-bg px-5 py-8 md:absolute md:bottom-auto md:top-full md:border-t md:border-white/25 md:bg-white/95 md:px-8 md:py-5 md:shadow-[0_18px_40px_rgba(65,91,126,0.14)] md:backdrop-blur-xl">
           <form
             className="mx-auto max-w-xl md:flex md:max-w-3xl md:items-center md:gap-5"
             onSubmit={(event) => {
@@ -190,18 +193,18 @@ export function Header() {
               router.push(query ? `/shop?q=${encodeURIComponent(query)}` : "/shop");
             }}
           >
-            <div className="flex flex-1 items-center border-b border-[#6c93c4]/55 transition focus-within:border-[#6c93c4]">
+            <div className="flex flex-1 items-center border-b border-hb-accent/55 transition focus-within:border-hb-accent">
               <input
                 aria-label="Search products"
                 autoFocus
-                className="h-14 min-w-0 flex-1 bg-transparent text-xl font-light text-[#6c93c4] outline-none placeholder:text-[#6c93c4]/55 md:h-11 md:text-base"
+                className="h-14 min-w-0 flex-1 bg-transparent text-xl font-light text-hb-accent outline-none placeholder:text-hb-accent/55 md:h-11 md:text-base"
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder="Search products"
                 value={searchQuery}
               />
               <button
                 aria-label="Submit search"
-                className="grid h-12 w-12 place-items-center text-[#6c93c4] transition hover:opacity-65 md:h-11 md:w-11"
+                className="grid h-12 w-12 place-items-center text-hb-accent transition hover:opacity-65 md:h-11 md:w-11"
                 type="submit"
               >
                 <Search className="h-6 w-6" />
@@ -209,7 +212,7 @@ export function Header() {
             </div>
             <button
               aria-label="Close search"
-              className="mt-7 text-sm font-medium uppercase tracking-wide text-[#6c93c4] transition hover:opacity-65 md:mt-0 md:grid md:h-11 md:w-11 md:shrink-0 md:place-items-center md:rounded-full md:border md:border-[#6c93c4]/30 md:text-[0]"
+              className="mt-7 text-sm font-medium uppercase tracking-wide text-hb-accent transition hover:opacity-65 md:mt-0 md:grid md:h-11 md:w-11 md:shrink-0 md:place-items-center md:rounded-full md:border md:border-hb-accent/30 md:text-[0]"
               onClick={() => setIsSearchOpen(false)}
               type="button"
             >
@@ -222,7 +225,7 @@ export function Header() {
       <div
         className={`grid overflow-hidden bg-white/96 shadow-xl backdrop-blur-md transition-all duration-500 md:hidden ${
           isOpen
-            ? "grid-rows-[1fr] border-t border-[#6c93c4]/10 opacity-100"
+            ? "grid-rows-[1fr] border-t border-hb-accent/10 opacity-100"
             : "pointer-events-none grid-rows-[0fr] opacity-0"
         }`}
       >
@@ -231,7 +234,7 @@ export function Header() {
             {links.map((link) => (
               <Link
                 className={`origin-left text-xl font-medium uppercase tracking-wide transition duration-300 hover:translate-x-2 ${
-                  pathname === link.href ? "text-[#b7cdea]" : "text-[#6c93c4]"
+                  pathname === link.href ? "text-hb-light" : "text-hb-accent"
                 }`}
                 href={link.href}
                 key={link.href}

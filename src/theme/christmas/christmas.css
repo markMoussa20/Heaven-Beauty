@@ -1,0 +1,136 @@
+/*
+ * Christmas Pink. Every rule is scoped under .theme-christmas, which the root
+ * layout only puts on <html> when NEXT_PUBLIC_CHRISTMAS_THEME=true, so with the
+ * flag off this file changes nothing.
+ */
+.theme-christmas {
+  --hb-accent: #b0516f;
+  --hb-bg: #fbe9ee;
+  --hb-btn: #d98ca3;
+  --hb-btn-hover: #c9708c;
+  --hb-btn2: #e3a5b8;
+  --hb-btn2-hover: #c9708c;
+  --hb-light: #e9b3c3;
+  --hb-bar: #c77791;
+  --hb-border: #ebc9d3;
+  /* shades outside the handoff map, kept in the same pink family */
+  --hb-deep: #9a3f5d;
+  --hb-deep-hover: #9a3f5d;
+  --hb-soft-btn: #d98ca3;
+  --hb-soft-btn-alt: #e3a5b8;
+  --hb-mid: #c0607e;
+  --hb-pdp-btn: #c77791;
+  --hb-card-tint: #fff8fa;
+  --hb-line: #f3dce3;
+  --hb-line-soft: #f8e8ed;
+  --hb-overlay: #3a1a26;
+  --hb-muted: #a0687b;
+}
+
+/* TODO(christmas): swap in a pink logo file if the client sends one, and drop this filter. */
+.theme-christmas .hb-logo {
+  filter: hue-rotate(128deg) saturate(1.15);
+}
+
+/* ---------- falling snow ---------- */
+.hb-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 55; /* above page content and header (40), below cart (70), dialogs (80/100), WhatsApp (90) */
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hb-snow-flake {
+  position: absolute;
+  top: -40px;
+  animation: hb-snow-fall linear infinite;
+  will-change: transform;
+}
+
+.hb-snow-flake > span {
+  display: block;
+  animation: hb-snow-sway ease-in-out infinite alternate;
+}
+
+.hb-snow-dot {
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 2px rgba(176, 81, 111, 0.5);
+}
+
+.hb-snow-big {
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #fff 35%, rgba(255, 255, 255, 0) 70%);
+  filter: blur(1.5px);
+}
+
+@keyframes hb-snow-fall {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, calc(100vh + 80px), 0);
+  }
+}
+
+@keyframes hb-snow-sway {
+  from {
+    transform: translateX(calc(var(--sway, 18px) * -1)) rotate(0deg);
+  }
+  to {
+    transform: translateX(var(--sway, 18px)) rotate(var(--spin, 40deg));
+  }
+}
+
+/* ---------- hero details ---------- */
+@keyframes hb-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes hb-swing {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+.hb-twinkle {
+  animation: hb-twinkle 1.8s ease-in-out infinite;
+}
+
+.hb-swing {
+  transform-origin: 50% 0;
+  animation: hb-swing 3.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hb-snow {
+    display: none;
+  }
+
+  .hb-twinkle,
+  .hb-swing {
+    animation: none;
+  }
+}
+
+/* ---------- glow sections (gradient variant) ---------- */
+.theme-christmas .hb-glow {
+  background: radial-gradient(
+    ellipse 70% 90% at 50% 15%,
+    #ffffff 0%,
+    #fdf0f4 30%,
+    #f6cdd9 75%,
+    #f0bccb 100%
+  );
+}

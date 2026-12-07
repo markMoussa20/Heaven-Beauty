@@ -39,7 +39,7 @@ export function CartDrawer() {
       />
       <aside
         aria-label="Shopping cart"
-        className="absolute right-0 top-0 flex h-full w-full max-w-[420px] flex-col bg-[#e6ecf4] text-[#6c93c4] shadow-2xl transition-transform duration-300"
+        className="absolute right-0 top-0 flex h-full w-full max-w-[420px] flex-col bg-hb-bg text-hb-accent shadow-2xl transition-transform duration-300"
       >
         <div className="flex items-center justify-between bg-white px-7 py-7">
           <h2 className="font-serif text-2xl tracking-wide">
@@ -47,7 +47,7 @@ export function CartDrawer() {
           </h2>
           <button
             aria-label="Close cart"
-            className="inline-flex h-11 w-11 items-center justify-center text-[#6c93c4]"
+            className="inline-flex h-11 w-11 items-center justify-center text-hb-accent"
             onClick={closeCart}
             type="button"
           >
@@ -75,10 +75,10 @@ export function CartDrawer() {
                     <p className="line-clamp-2 text-sm font-semibold uppercase tracking-wide">
                       {item.name}
                     </p>
-                    <div className="mt-4 inline-flex items-center border-b border-[#6c93c4]">
+                    <div className="mt-4 inline-flex items-center border-b border-hb-accent">
                       <button
                         aria-label={`Decrease ${item.name}`}
-                        className="grid h-11 w-11 place-items-center text-[#527eb5] transition hover:bg-white/50"
+                        className="grid h-11 w-11 place-items-center text-hb-deep transition hover:bg-white/50"
                         onClick={() =>
                           updateQuantity(item.countryItemId, item.quantity - 1)
                         }
@@ -86,12 +86,12 @@ export function CartDrawer() {
                       >
                         <Minus className="h-3.5 w-3.5" />
                       </button>
-                      <span className="grid h-11 w-9 place-items-center text-sm font-semibold text-[#527eb5]">
+                      <span className="grid h-11 w-9 place-items-center text-sm font-semibold text-hb-deep">
                         {item.quantity}
                       </span>
                       <button
                         aria-label={`Increase ${item.name}`}
-                        className="grid h-11 w-11 place-items-center text-[#527eb5] transition hover:bg-white/50"
+                        className="grid h-11 w-11 place-items-center text-hb-deep transition hover:bg-white/50"
                         onClick={() =>
                           updateQuantity(item.countryItemId, item.quantity + 1)
                         }
@@ -104,7 +104,7 @@ export function CartDrawer() {
                   <div className="flex flex-col items-end justify-between">
                     <button
                       aria-label={`Remove ${item.name}`}
-                      className="grid h-11 w-11 place-items-center text-[#527eb5] transition hover:bg-white/50"
+                      className="grid h-11 w-11 place-items-center text-hb-deep transition hover:bg-white/50"
                       onClick={() => removeItem(item.countryItemId)}
                       type="button"
                     >
@@ -130,7 +130,7 @@ export function CartDrawer() {
               <div>
                 <p className="text-2xl font-medium">Your cart is empty</p>
                 <Link
-                  className="mt-6 inline-flex border-b border-[#6c93c4] pb-1 text-sm font-semibold uppercase tracking-wide"
+                  className="mt-6 inline-flex border-b border-hb-accent pb-1 text-sm font-semibold uppercase tracking-wide"
                   href="/shop"
                   onClick={closeCart}
                 >
@@ -141,20 +141,20 @@ export function CartDrawer() {
           )}
         </div>
 
-        <div className="bg-[#adc5e7] px-7 py-6 text-white">
+        <div className="bg-hb-soft-btn-alt px-7 py-6 text-white">
           <div className="flex items-center justify-between text-xl font-semibold">
             <span>Subtotal:</span>
             <span>{money(subtotal)}</span>
           </div>
           <div className="mt-8 grid grid-cols-2 gap-4 text-center text-sm font-semibold">
             <Link
-              className="inline-flex min-h-12 items-center justify-center border border-white/55 px-2 py-3 transition hover:bg-white hover:text-[#6c93c4]"
+              className="inline-flex min-h-12 items-center justify-center border border-white/55 px-2 py-3 transition hover:bg-white hover:text-hb-accent"
               href="/checkout"
               onClick={closeCart}
             >
               Checkout
             </Link>
-            <Link className="inline-flex min-h-12 items-center justify-center border border-white/55 px-2 py-3 transition hover:bg-white hover:text-[#6c93c4]" href="/checkout" onClick={closeCart}>
+            <Link className="inline-flex min-h-12 items-center justify-center border border-white/55 px-2 py-3 transition hover:bg-white hover:text-hb-accent" href="/checkout" onClick={closeCart}>
               View cart
             </Link>
           </div>

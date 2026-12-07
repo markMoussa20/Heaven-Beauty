@@ -110,7 +110,7 @@ export function ProductDetail({
               src={imageUrl}
             />
           ) : (
-            <div className="grid h-full place-items-center px-8 text-center text-[#6c93c4]">
+            <div className="grid h-full place-items-center px-8 text-center text-hb-accent">
               Product image coming soon
             </div>
           )}
@@ -122,7 +122,7 @@ export function ProductDetail({
                 aria-label={`Show image ${index + 1} for ${product.name}`}
                 className={`h-16 w-16 overflow-hidden border ${
                   activeImage === index
-                    ? "border-[#6c93c4]"
+                    ? "border-hb-accent"
                     : "border-transparent opacity-65 hover:opacity-100"
                 }`}
                 key={url}
@@ -143,14 +143,14 @@ export function ProductDetail({
       </div>
 
       <div className="flex flex-col justify-center py-3 lg:py-8">
-        <h1 className="text-[27px] font-normal leading-[1.2] text-[#6c93c4] sm:text-4xl">
+        <h1 className="text-[27px] font-normal leading-[1.2] text-hb-accent sm:text-4xl">
           {product.name}
         </h1>
-        <p className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-lg font-normal text-[#6c93c4]">
+        <p className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-lg font-normal text-hb-accent">
           {pricing.isDiscounted ? (
             <>
               <span className="sr-only">Original price</span>
-              <s className="text-base text-[#6c93c4]/60 line-through">
+              <s className="text-base text-hb-accent/60 line-through">
                 {country.currency_symbol}
                 {formatPrice(pricing.original)}
               </s>
@@ -170,27 +170,27 @@ export function ProductDetail({
           ) : null}
         </p>
         {product.short_description || product.description ? (
-          <p className="mt-7 max-w-xl text-base font-light leading-8 text-[#6c93c4] sm:text-lg sm:leading-9">
+          <p className="mt-7 max-w-xl text-base font-light leading-8 text-hb-accent sm:text-lg sm:leading-9">
             {product.short_description || product.description}
           </p>
         ) : null}
         <div className="mt-10 flex items-center gap-5">
-          <div className="flex h-[52px] items-center border-b border-[#6c93c4]/55">
+          <div className="flex h-[52px] items-center border-b border-hb-accent/55">
             <button
               aria-label="Decrease quantity"
-              className="grid h-full w-11 place-items-center text-[#6c93c4] disabled:opacity-35"
+              className="grid h-full w-11 place-items-center text-hb-accent disabled:opacity-35"
               disabled={quantity === 1}
               onClick={() => setQuantity((value) => Math.max(1, value - 1))}
               type="button"
             >
               <Minus className="h-4 w-4" />
             </button>
-            <span className="grid h-full w-10 place-items-center text-base text-[#6c93c4]">
+            <span className="grid h-full w-10 place-items-center text-base text-hb-accent">
               {quantity}
             </span>
             <button
               aria-label="Increase quantity"
-              className="grid h-full w-11 place-items-center text-[#6c93c4] disabled:opacity-35"
+              className="grid h-full w-11 place-items-center text-hb-accent disabled:opacity-35"
               disabled={quantity >= MAX_LINE_QUANTITY}
               onClick={() => setQuantity((value) => Math.min(MAX_LINE_QUANTITY, value + 1))}
               type="button"
@@ -199,7 +199,7 @@ export function ProductDetail({
             </button>
           </div>
           <button
-            className="h-[52px] min-w-[190px] bg-[#7d9bc9] px-7 text-sm font-medium text-white transition hover:bg-[#6c93c4]"
+            className="h-[52px] min-w-[190px] bg-hb-pdp-btn px-7 text-sm font-medium text-white transition hover:bg-hb-accent"
             onClick={addToCart}
             type="button"
           >
@@ -207,7 +207,7 @@ export function ProductDetail({
           </button>
         </div>
         <button
-          className="mt-9 inline-flex w-fit items-center gap-3 rounded-full border border-[#6c93c4] px-5 py-3 text-sm font-light text-[#6c93c4] transition hover:bg-[#6c93c4] hover:text-white"
+          className="mt-9 inline-flex w-fit items-center gap-3 rounded-full border border-hb-accent px-5 py-3 text-sm font-light text-hb-accent transition hover:bg-hb-accent hover:text-white"
           onClick={shareProduct}
           type="button"
         >
@@ -215,9 +215,9 @@ export function ProductDetail({
           Share
         </button>
         {product.ingredients ? (
-          <div className="mt-12 border-t border-[#6c93c4]/30 pt-8">
-            <h2 className="text-xl font-normal text-[#6c93c4]">Ingredients</h2>
-            <p className="mt-4 max-w-xl whitespace-pre-line text-sm font-light leading-7 text-[#6c93c4] sm:text-base">
+          <div className="mt-12 border-t border-hb-accent/30 pt-8">
+            <h2 className="text-xl font-normal text-hb-accent">Ingredients</h2>
+            <p className="mt-4 max-w-xl whitespace-pre-line text-sm font-light leading-7 text-hb-accent sm:text-base">
               {product.ingredients}
             </p>
           </div>

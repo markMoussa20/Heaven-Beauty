@@ -41,13 +41,15 @@ export function ScrollTranslateY({
       const rect = anchor.getBoundingClientRect();
       const viewportHeight = window.innerHeight || 1;
       const center = rect.top + rect.height / 2;
-      // Positive when the element is below the viewport center (section just
-      // entered — heading pushed down), easing to negative as it scrolls past
-      // (heading pulled up). This matches the observed live values: inline
-      // --translateY of +100px on entry, around -95px when scrolled past.
-      const progress = (center - viewportHeight / 2) / (viewportHeight / 2);
-      const clamped = Math.max(-1, Math.min(1, progress));
-      motion.style.transform = `translateY(${(clamped * maxPixels).toFixed(1)}px)`;
+      // 0 while the heading is still at or below the bottom of the viewport,
+      // easing up to -maxPixels as its centre travels to the top edge. The
+      // heading therefore starts at its resting place and only ever drifts up,
+      // away from the rotated photo / "Introducing PURE" title below it. (The
+      // old mapping pushed it +maxPixels down before it was even in view, which
+      // made it overlap those elements on load.)
+      const progress = (viewportHeight - center) / viewportHeight;
+      const clamped = Math.max(0, Math.min(1, progress));
+      motion.style.transform = `translateY(${(-clamped * maxPixels).toFixed(1)}px)`;
     };
 
     const onScroll = () => {
@@ -57,7 +59,12 @@ export function ScrollTranslateY({
       }
     };
 
+    // First placement comes from the real scroll position (e.g. after a reload
+    // mid-page) and must not animate in from somewhere else.
+    motion.style.transition = "none";
     update();
+    void motion.offsetHeight;
+    motion.style.transition = "";
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {

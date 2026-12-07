@@ -16,14 +16,24 @@ import type { Metadata } from "next";
 import { Feather, Heart, Leaf, Rabbit } from "lucide-react";
 import Image from "next/image";
 import Link from "@/components/ui/IntentPrefetchLink";
+import { resolveChristmasGlow } from "@/theme/christmas/config";
+import { FirSkyline } from "@/theme/christmas/FirSkyline";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Home",
 };
 
-export default async function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const selectedCountryCode = await getSelectedCountryCode();
+  // Christmas: "gradient" glow sections with a fir-tree skyline, or "plain" (null when the theme is off).
+  const glow = resolveChristmasGlow((await searchParams).glow);
+  const glowGradient = glow === "gradient";
+  const glowText = glowGradient ? "text-[#A3445F]" : "text-hb-accent";
   const [countries, selectedCountry, featuredItems, homeContent] = await Promise.all([
     getActiveCountries(),
     getCountryByCode(selectedCountryCode),
@@ -45,27 +55,31 @@ export default async function Page() {
   const pureIntroItems = getPureIntroPopupItems(featuredItems);
 
   return (
-    <div className="bg-[#e6ecf4] text-[#6c93c4]">
+    <div className="bg-hb-bg text-hb-accent">
       <HeroBanner hero={homeContent.hero} />
 
       {homeContent.tintRadiance.is_active ? (
-        <section className="bg-[#e6ecf4]">
+        <section
+          className={
+            glowGradient ? "hb-glow relative pb-[120px] md:pb-[170px]" : "bg-hb-bg"
+          }
+        >
           <div
             className={`${shell} grid gap-10 py-[100px] md:grid-cols-2 md:items-center lg:py-[135px]`}
           >
-            <h2 className="text-[32px] font-normal leading-[1.3] text-[#6c93c4] lg:text-[40px]">
+            <h2 className="text-[32px] font-normal leading-[1.3] text-hb-accent lg:text-[40px]">
               {homeContent.tintRadiance.title}
             </h2>
             <div className="max-w-2xl space-y-8">
               {homeContent.tintRadiance.body ? (
-                <p className="text-base font-light leading-7 text-[#6c93c4]">
+                <p className={`text-base font-light leading-7 ${glowText}`}>
                   {homeContent.tintRadiance.body}
                 </p>
               ) : null}
               {homeContent.tintRadiance.cta_label &&
               homeContent.tintRadiance.cta_href ? (
                 <Link
-                  className="inline-block text-base font-normal uppercase tracking-wide text-[#6c93c4] underline"
+                  className={`inline-block text-base font-normal uppercase tracking-wide underline ${glowText}`}
                   href="/our-story"
                 >
                   {homeContent.tintRadiance.cta_label}
@@ -73,6 +87,7 @@ export default async function Page() {
               ) : null}
             </div>
           </div>
+          {glowGradient ? <FirSkyline seed={31} /> : null}
         </section>
       ) : null}
 
@@ -84,10 +99,16 @@ export default async function Page() {
       </section>
 
       {showcaseImageUrl ? (
-      <section className="bg-[#e6ecf4] px-5 pb-[30px] pt-[60px] md:px-[30px] md:pb-20 md:pt-20 lg:mb-[200px] lg:px-[30px] lg:pb-[25px] lg:pt-[160px]">
+      <section
+        className={`px-5 pt-[60px] md:px-[30px] md:pt-20 lg:px-[30px] lg:pt-[160px] ${
+          glowGradient
+            ? "hb-glow relative mb-[30px] pb-[120px] md:pb-[170px] lg:mb-[90px]"
+            : "bg-hb-bg pb-[30px] md:pb-20 lg:mb-[200px] lg:pb-[25px]"
+        }`}
+      >
         <div className="mx-auto max-w-[1029px]">
           <ScrollTranslateY maxPixels={100}>
-            <h2 className="text-[23px] font-normal leading-[1.2] text-[#6c93c4] md:text-[33px] md:leading-[1.1] lg:text-[60px] lg:leading-[1.15]">
+            <h2 className="text-[23px] font-normal leading-[1.2] text-hb-accent md:text-[33px] md:leading-[1.1] lg:text-[60px] lg:leading-[1.15]">
               {homeContent.imageShowcase.title}
             </h2>
           </ScrollTranslateY>
@@ -100,10 +121,11 @@ export default async function Page() {
             width={218}
           />
         </div>
+        {glowGradient ? <FirSkyline seed={32} /> : null}
       </section>
       ) : null}
 
-      <section className="bg-[#e6ecf4] px-5 py-12 md:px-8 md:py-20 lg:mb-[220px] lg:px-[30px] lg:py-0">
+      <section className="bg-hb-bg px-5 py-12 md:px-8 md:py-20 lg:mb-[220px] lg:px-[30px] lg:py-0">
         <div className="mx-auto grid w-full max-w-[1260px] gap-10 lg:grid-cols-[minmax(0,63fr)_minmax(0,37fr)] lg:gap-0">
           {pureIntroImageUrl ? (
             <div className="relative aspect-[4/5] w-full lg:w-[calc(100%-24px)] lg:-translate-x-7">
@@ -118,14 +140,14 @@ export default async function Page() {
           ) : null}
           <div className="w-full lg:pt-[150px]">
             <ScrollTranslateY maxPixels={70}>
-              <h2 className="text-[40px] font-normal leading-[1.15] text-[#6c93c4] md:text-[44px] lg:whitespace-nowrap">
+              <h2 className="text-[40px] font-normal leading-[1.15] text-hb-accent md:text-[44px] lg:whitespace-nowrap">
                 {homeContent.pureIntro.title}
               </h2>
             </ScrollTranslateY>
-            <h3 className="mt-5 text-[26px] font-normal leading-[1.3] text-[#6c93c4] md:mt-10 md:text-[28px]">
+            <h3 className="mt-5 text-[26px] font-normal leading-[1.3] text-hb-accent md:mt-10 md:text-[28px]">
               {homeContent.pureIntro.subtitle}
             </h3>
-            <p className="mt-6 text-[16px] font-light leading-[1.6] text-[#6c93c4] md:mt-[52px]">
+            <p className="mt-6 text-[16px] font-light leading-[1.6] text-hb-accent md:mt-[52px]">
               {homeContent.pureIntro.body}
             </p>
             {homeContent.pureIntro.cta_label ? (
@@ -206,7 +228,7 @@ export default async function Page() {
         </div>
       </section>
 
-      <section className="bg-[#e6ecf4] px-5 py-14 md:px-8 md:py-20" aria-label="Heaven Beauty product values">
+      <section className="bg-hb-bg px-5 py-14 md:px-8 md:py-20" aria-label="Heaven Beauty product values">
         <div className="mx-auto grid max-w-5xl grid-cols-2 gap-x-6 gap-y-12 md:grid-cols-4">
           {[
             { label: "Cruelty Free", Icon: Rabbit },

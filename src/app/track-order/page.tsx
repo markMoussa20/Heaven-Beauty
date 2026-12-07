@@ -20,9 +20,9 @@ export default async function TrackOrderPage({
   const { error } = await searchParams;
 
   return (
-    <main className="min-h-[70vh] bg-[#e6ecf4] px-4 py-16 text-[#171412] md:py-28">
+    <main className="min-h-[70vh] bg-hb-bg px-4 py-16 text-[#171412] md:py-28">
       <div className="mx-auto max-w-xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.26em] text-[#6c93c4]">
+        <p className="text-xs font-semibold uppercase tracking-[0.26em] text-hb-accent">
           Order tracking
         </p>
         <h1 className="mt-4 text-4xl font-medium tracking-[-0.03em] md:text-5xl">
@@ -44,12 +44,12 @@ export default async function TrackOrderPage({
           ) : null}
 
           <label className="block">
-            <span className="mb-2 block text-sm font-medium text-[#6c93c4]">
+            <span className="mb-2 block text-sm font-medium text-hb-accent">
               Order number
             </span>
             <input
               autoComplete="off"
-              className="w-full border border-[#6c93c4]/20 bg-[#f8fafc] px-4 py-4 outline-none transition focus:border-[#6c93c4]"
+              className="w-full border border-hb-accent/20 bg-[#f8fafc] px-4 py-4 outline-none transition focus:border-hb-accent"
               name="order_number"
               placeholder="HB-20260728-ABCD"
               required
@@ -57,12 +57,12 @@ export default async function TrackOrderPage({
           </label>
 
           <label className="block">
-            <span className="mb-2 block text-sm font-medium text-[#6c93c4]">
+            <span className="mb-2 block text-sm font-medium text-hb-accent">
               Email address or phone number
             </span>
             <input
               autoComplete="email"
-              className="w-full border border-[#6c93c4]/20 bg-[#f8fafc] px-4 py-4 outline-none transition focus:border-[#6c93c4]"
+              className="w-full border border-hb-accent/20 bg-[#f8fafc] px-4 py-4 outline-none transition focus:border-hb-accent"
               name="contact"
               placeholder="The contact used at checkout"
               required
@@ -70,7 +70,7 @@ export default async function TrackOrderPage({
           </label>
 
           <button
-            className="inline-flex w-full items-center justify-center bg-[#9eb9d9] px-7 py-4 text-sm font-semibold text-white transition hover:bg-[#6c93c4]"
+            className="inline-flex w-full items-center justify-center bg-hb-soft-btn px-7 py-4 text-sm font-semibold text-white transition hover:bg-hb-accent"
             type="submit"
           >
             View order details
