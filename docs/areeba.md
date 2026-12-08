@@ -54,9 +54,9 @@ Production.
 
 ## Going live
 
-1. Run `supabase/migrations/202612080001_card_payments.sql` on the live
-   database **before** deploying. Cash orders and the dashboard keep working
-   without it, but card payments need its columns.
+1. ~~Run `supabase/migrations/202612080001_card_payments.sql` on the live
+   database.~~ Done on 2026-12-08. It also removed live's old
+   `orders_payment_method_cod` check, which allowed cash orders only.
 2. Get live keys from areeba and set the variables above in Vercel Production,
    with `AREEBA_API_HOST=api.cybersource.com`.
 3. Place one small real order and refund it from the areeba portal.
