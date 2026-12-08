@@ -11,6 +11,7 @@ import {
   wakilniRequest,
   WakilniError,
 } from "./client";
+import { isAwaitingOnlinePayment, wakilniCollectionAmount } from "./collection";
 import { buildWakilniPackages } from "./package";
 
 type OrderWithCountry = Order & {
@@ -87,6 +88,8 @@ export async function submitOrderToWakilni(orderId: string) {
   if (orderError || itemsError || !order) throw new Error("The local order could not be loaded.");
   const countryCode = order.countries?.code;
   if (!countryCode) throw new WakilniError("The order country code is missing.");
+  // A card order reaches the courier only once its payment is verified.
+  if (isAwaitingOnlinePayment(order)) return { skipped: true as const, reason: "awaiting_payment" };
   const account = await getWakilniCountryConfig(countryCode);
   if (!account) return { skipped: true as const, reason: "country_disabled" };
   if (
@@ -154,8 +157,8 @@ export async function submitOrderToWakilni(orderId: string) {
         receiver_area: order.shipping_area_name || order.shipping_area || order.city || "",
         currency: account.currencyId,
         cash_collection_type_id: account.cashCollectionTypeId ?? 52,
-        collection_amount:
-          (account.cashCollectionTypeId ?? 52) === 54 ? 0 : Number(order.total ?? 0),
+        // Paid-by-card orders collect nothing; see collection.ts.
+        collection_amount: wakilniCollectionAmount(order, account.cashCollectionTypeId),
         note: order.notes || "",
         car_needed: false,
         is_express: account.express ?? false,

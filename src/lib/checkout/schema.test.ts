@@ -36,6 +36,23 @@ function failedFields(formData: FormData) {
   return result.ok ? [] : Object.keys(result.fieldErrors);
 }
 
+describe("payment method", () => {
+  it("defaults to cash on delivery when the form has no choice", () => {
+    const result = validateCheckout(checkoutForm());
+    expect(result.ok && result.data.paymentMethod).toBe("COD");
+  });
+
+  it("reads a card choice", () => {
+    const result = validateCheckout(checkoutForm({ payment_method: "CARD" }));
+    expect(result.ok && result.data.paymentMethod).toBe("CARD");
+  });
+
+  it("treats anything unexpected as cash on delivery", () => {
+    const result = validateCheckout(checkoutForm({ payment_method: "BITCOIN" }));
+    expect(result.ok && result.data.paymentMethod).toBe("COD");
+  });
+});
+
 describe("validateCheckout", () => {
   it("accepts a complete order with no email", () => {
     expect(validateCheckout(checkoutForm()).ok).toBe(true);

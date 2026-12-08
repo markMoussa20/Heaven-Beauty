@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "@/components/ui/IntentPrefetchLink";
 
 import { useCart } from "@/components/cart/CartProvider";
+import { CardPayment } from "@/components/checkout/CardPayment";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { trackMetaEvent, toMetaContents } from "@/lib/analytics/meta-pixel";
@@ -28,6 +29,8 @@ import { quoteDelivery } from "@/lib/checkout/delivery";
 import type { Country, ShippingZone } from "@/types/database";
 
 type CheckoutClientProps = {
+  /** areeba card payment is configured for this country (Lebanon). */
+  cardPaymentEnabled?: boolean;
   country: Country;
   idempotencyKey: string;
   /** Current server prices for the checkout country, keyed by country item id. */
@@ -35,7 +38,20 @@ type CheckoutClientProps = {
   shippingZones: ShippingZone[];
 };
 
-export function CheckoutClient({ country, idempotencyKey, prices, shippingZones }: CheckoutClientProps) {
+type CompletedOrder = {
+  orderNumber: string;
+  trackingToken?: string;
+  total: number;
+  paidByCard: boolean;
+};
+
+export function CheckoutClient({
+  cardPaymentEnabled = false,
+  country,
+  idempotencyKey,
+  prices,
+  shippingZones,
+}: CheckoutClientProps) {
   const {
     count,
     hydrated,
@@ -68,6 +84,24 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
   const [pricesUpdated, setPricesUpdated] = useState(false);
   const [selectedZoneId, setSelectedZoneId] = useState(
     shippingZones[0]?.id ?? "",
+  );
+  const [paymentMethod, setPaymentMethod] = useState<"COD" | "CARD">("COD");
+  const [cardCompleted, setCardCompleted] = useState<CompletedOrder | null>(null);
+  const awaitingCardPayment = state?.ok ? state.awaitingCardPayment : undefined;
+  // The order is done (thank-you screen, Purchase event, empty cart) when it is
+  // cash on delivery, or once its card payment was verified by the server.
+  const completedOrder = useMemo<CompletedOrder | null>(
+    () =>
+      cardCompleted ??
+      (state?.ok && !state.awaitingCardPayment
+        ? {
+            orderNumber: state.orderNumber,
+            trackingToken: state.trackingToken,
+            total: state.total,
+            paidByCard: Boolean(state.paidByCard),
+          }
+        : null),
+    [cardCompleted, state],
   );
   const cartCountryCode = items[0]?.countryCode;
   const cartMatchesCountry =
@@ -125,14 +159,16 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
   }, [count, country.currency_code, hydrated, items, total]);
 
   useEffect(() => {
-    if (!state?.ok) {
+    if (!completedOrder) {
       return;
     }
 
-    // Read the cart before clearing it, and dedupe on the order number so a
-    // remount or refresh of the success screen cannot double-count the sale.
+    // Everything here runs once per order. Clearing the cart changes `items`,
+    // which re-runs this effect, so clearing it on every run looped forever.
     if (!purchaseSentRef.current) {
       purchaseSentRef.current = true;
+      // The thank-you screen is short; without this it can open scrolled to the footer.
+      window.scrollTo({ top: 0 });
       trackMetaEvent(
         "Purchase",
         {
@@ -142,23 +178,23 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
           currency: country.currency_code,
           num_items: count,
           // What place_order_v2 actually charged, not the client's estimate.
-          value: state.total,
+          value: completedOrder.total,
         },
-        { eventID: state.orderNumber },
+        { eventID: completedOrder.orderNumber },
       );
       trackTikTokEvent(
         "CompletePayment",
         {
           contents: toTikTokContents(items),
           currency: country.currency_code,
-          value: state.total,
+          value: completedOrder.total,
         },
-        { event_id: state.orderNumber },
+        { event_id: completedOrder.orderNumber },
       );
+      // Read the cart above before clearing it.
+      clearCart();
     }
-
-    clearCart();
-  }, [clearCart, count, country.currency_code, items, state]);
+  }, [clearCart, completedOrder, count, country.currency_code, items]);
 
   const money = (value: number) =>
     `${country.currency_symbol}${value.toLocaleString(undefined, {
@@ -248,26 +284,28 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
     startTransition(() => action(formData));
   };
 
-  if (state?.ok) {
+  if (completedOrder) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-20 text-center text-hb-accent">
         <p className="text-sm font-medium uppercase tracking-[0.28em]">
-          Order received
+          {completedOrder.paidByCard ? "Payment received" : "Order received"}
         </p>
         <h1 className="mt-4 text-5xl font-medium">Thank you</h1>
         <p className="mx-auto mt-5 max-w-md text-base font-light leading-8">
-          Your order {state.orderNumber} has been created. We will contact you
+          Your order {completedOrder.orderNumber} has been created. We will contact you
           to confirm the details.
         </p>
         <p className="mx-auto mt-2 max-w-md text-base font-light leading-8">
-          Total charged: {money(state.total)}
+          {completedOrder.paidByCard
+            ? `Paid by card: ${money(completedOrder.total)}. Nothing to pay on delivery.`
+            : `Total to pay on delivery: ${money(completedOrder.total)}`}
         </p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link
             className="inline-flex bg-hb-soft-btn px-7 py-4 text-sm font-medium text-white transition hover:bg-hb-accent"
             href={
-              state.trackingToken
-                ? `/track-order/${state.trackingToken}`
+              completedOrder.trackingToken
+                ? `/track-order/${completedOrder.trackingToken}`
                 : "/track-order"
             }
           >
@@ -281,6 +319,17 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
           </Link>
         </div>
       </div>
+    );
+  }
+
+  if (state?.ok && awaitingCardPayment) {
+    return (
+      <CardPayment
+        onComplete={setCardCompleted}
+        orderId={awaitingCardPayment.orderId}
+        orderNumber={state.orderNumber}
+        totalLabel={money(state.total)}
+      />
     );
   }
 
@@ -455,6 +504,41 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
             </CheckoutField>
           </section>
 
+          <input name="payment_method" type="hidden" value={cardPaymentEnabled ? paymentMethod : "COD"} />
+          {cardPaymentEnabled ? (
+            <section className="space-y-4">
+              <h2 className="text-2xl font-medium text-[#171412]">Payment</h2>
+              <div className="grid gap-3" role="radiogroup" aria-label="Payment method">
+                {(
+                  [
+                    { value: "COD", title: "Cash on delivery", detail: "Pay the courier when your order arrives." },
+                    { value: "CARD", title: "Pay by card", detail: "Visa or Mastercard, paid securely now through areeba." },
+                  ] as const
+                ).map((option) => (
+                  <label
+                    className={`flex cursor-pointer items-start gap-3 border bg-white px-4 py-4 text-sm transition ${
+                      paymentMethod === option.value ? "border-hb-accent" : "border-hb-accent/20"
+                    }`}
+                    key={option.value}
+                  >
+                    <input
+                      checked={paymentMethod === option.value}
+                      className="mt-1 accent-hb-accent"
+                      name="payment_method_choice"
+                      onChange={() => setPaymentMethod(option.value)}
+                      type="radio"
+                      value={option.value}
+                    />
+                    <span>
+                      <span className="block font-medium text-[#171412]">{option.title}</span>
+                      <span className="block text-hb-accent">{option.detail}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
           <button
             className="flex w-full items-center justify-center gap-2 bg-hb-accent px-7 py-4 text-sm font-medium uppercase tracking-wide text-white transition hover:bg-hb-deep-hover disabled:cursor-not-allowed disabled:opacity-60"
             disabled={submitDisabled}
@@ -463,7 +547,11 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
             {pending ? (
               <LoadingSpinner className="size-4" label="Placing order" />
             ) : null}
-            {pending ? "Placing order..." : `Place order - ${money(total)}`}
+            {pending
+              ? "Placing order..."
+              : paymentMethod === "CARD" && cardPaymentEnabled
+                ? `Continue to card payment - ${money(total)}`
+                : `Place order - ${money(total)}`}
           </button>
         </form>
 
@@ -576,8 +664,14 @@ export function CheckoutClient({ country, idempotencyKey, prices, shippingZones 
         </aside>
       </div>
       <ConfirmDialog
-        confirmLabel={pending ? "Placing..." : "Place order"}
-        description="Please confirm that the delivery details and order total are correct."
+        confirmLabel={
+          pending ? "Placing..." : paymentMethod === "CARD" && cardPaymentEnabled ? "Continue to payment" : "Place order"
+        }
+        description={
+          paymentMethod === "CARD" && cardPaymentEnabled
+            ? "Please confirm the delivery details and total. You will enter your card details next."
+            : "Please confirm that the delivery details and order total are correct."
+        }
         disabled={pending}
         onCancel={() => setConfirmOpen(false)}
         onConfirm={confirmOrder}

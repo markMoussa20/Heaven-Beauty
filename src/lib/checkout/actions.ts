@@ -11,13 +11,21 @@ import {
   validateCheckout,
   type CheckoutFieldErrors,
 } from "@/lib/checkout/schema";
-import { notifyOrderCreated } from "@/lib/order-notifications";
+import { finalizeOrder } from "@/lib/checkout/finalize";
+import { isCardPaymentEnabled } from "@/lib/payments/areeba/config";
 import { outOfStockMessage } from "@/lib/stock";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { submitOrderToWakilni } from "@/lib/wakilni/orders";
 
 export type CheckoutState =
-  | { ok: true; orderNumber: string; trackingToken?: string; total: number }
+  | {
+      ok: true;
+      orderNumber: string;
+      trackingToken?: string;
+      total: number;
+      /** Set for a card order whose payment has not happened yet. */
+      awaitingCardPayment?: { orderId: string };
+      paidByCard?: boolean;
+    }
   | { ok: false; error: string; fieldErrors?: CheckoutFieldErrors }
   | null;
 
@@ -62,6 +70,17 @@ export async function submitCheckout(
     const message = outOfStockMessage(outOfStock);
     queueProblemEmail(formData, fingerprint, message, [{ field: "order", code: "OUT_OF_STOCK" }]);
     return { ok: false, error: message };
+  }
+
+  if (parsed.data.paymentMethod === "CARD") {
+    const { data: country } = await supabase
+      .from("countries")
+      .select("code")
+      .eq("id", parsed.data.countryId)
+      .maybeSingle();
+    if (!isCardPaymentEnabled((country as { code?: string } | null)?.code)) {
+      return { ok: false, error: "Card payment is not available for this country. Please choose cash on delivery." };
+    }
   }
 
   const rpcClient = supabase as unknown as {
@@ -115,27 +134,31 @@ export async function submitCheckout(
     return { ok: false, error: message };
   }
 
-  const [{ data: order }, { data: orderItems }] = await Promise.all([
-    supabase.from("orders").select("*, countries(currency_code,currency_symbol)").eq("id", result.order_id).single(),
-    supabase.from("order_items").select("*").eq("order_id", result.order_id),
-  ]);
-
-  if (order && orderItems) {
-    try {
-      await notifyOrderCreated({ order, items: orderItems });
-    } catch (notificationError) {
-      console.error("Post-commit order notification failed", notificationError);
+  if (parsed.data.paymentMethod === "CARD") {
+    // Nothing is announced yet: staff, the customer and Wakilni hear about a
+    // card order only once its payment is verified (card-actions.ts).
+    const awaiting = await markAwaitingCardPayment(supabase, result.order_id);
+    revalidatePath("/admin/orders");
+    if (awaiting.paid) {
+      // A repeated submit of an order that was already paid.
+      return {
+        ok: true,
+        orderNumber: result.order_number,
+        trackingToken: awaiting.trackingToken,
+        total: Number(result.total),
+        paidByCard: true,
+      };
     }
-    try {
-      await submitOrderToWakilni(result.order_id);
-    } catch (wakilniError) {
-      // The local checkout is already committed. Keep the customer success
-      // response and expose the retryable integration failure to admins.
-      console.error("Post-commit Wakilni submission failed", wakilniError);
-    }
-  } else {
-    console.error("Order committed but notification payload could not be loaded", { orderId: result.order_id });
+    return {
+      ok: true,
+      orderNumber: result.order_number,
+      trackingToken: awaiting.trackingToken,
+      total: Number(result.total),
+      awaitingCardPayment: { orderId: result.order_id },
+    };
   }
+
+  const order = await finalizeOrder(result.order_id);
 
   revalidatePath("/admin/orders");
   return {
@@ -145,6 +168,41 @@ export async function submitCheckout(
       order as { public_tracking_token?: string | null } | null
     )?.public_tracking_token ?? undefined,
     total: Number(result.total),
+  };
+}
+
+/**
+ * Flags a freshly placed order as a card order waiting for payment. A repeated
+ * submit (same idempotency key) finds the order already flagged, or paid.
+ */
+async function markAwaitingCardPayment(supabase: ReturnType<typeof createAdminClient>, orderId: string) {
+  const orders = supabase as unknown as {
+    from: (table: "orders") => {
+      update: (values: Record<string, unknown>) => {
+        eq: (column: string, value: string) => {
+          eq: (column: string, value: string) => PromiseLike<{ error: { message: string } | null }>;
+        };
+      };
+      select: (columns: string) => {
+        eq: (column: string, value: string) => {
+          single: () => PromiseLike<{
+            data: { payment_status?: string | null; public_tracking_token?: string | null } | null;
+          }>;
+        };
+      };
+    };
+  };
+  const { error } = await orders
+    .from("orders")
+    .update({ payment_method: "CARD", payment_status: "awaiting_payment" })
+    .eq("id", orderId)
+    .eq("payment_status", "not_required");
+  if (error) console.error("Could not flag the order as awaiting card payment", { orderId, message: error.message });
+
+  const { data } = await orders.from("orders").select("payment_status, public_tracking_token").eq("id", orderId).single();
+  return {
+    paid: data?.payment_status === "paid",
+    trackingToken: data?.public_tracking_token ?? undefined,
   };
 }
 

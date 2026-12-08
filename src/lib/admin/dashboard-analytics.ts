@@ -1,10 +1,34 @@
 import "server-only";
 
+import { isUnpaidCardOrder } from "@/lib/orders/payment";
 import { orderStatusLabel } from "@/lib/orders/statuses";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+/** PostgREST filter: cash-on-delivery orders, or card orders that were paid. */
+const PAID_OR_COD = "payment_method.neq.CARD,payment_status.eq.paid";
+
+/**
+ * Runs the payment-aware query, or the plain one when the payment columns do
+ * not exist yet (Postgres 42703, PostgREST PGRST204), so the dashboard keeps
+ * working on a database that has not run migration 202612080001.
+ */
+async function withoutPaymentColumnsFallback<T extends { error: { code?: string; message?: string } | null }>(
+  withPayment: () => PromiseLike<T>,
+  plain: () => PromiseLike<T>,
+): Promise<T> {
+  const result = await withPayment();
+  const missingColumn =
+    result.error &&
+    (result.error.code === "42703" ||
+      result.error.code === "PGRST204" ||
+      /payment_(method|status)/.test(result.error.message ?? ""));
+  return missingColumn ? plain() : result;
+}
+
 type DashboardOrder = {
   id: string;
+  payment_method?: string | null;
+  payment_status?: string | null;
   order_number?: string | null;
   customer_name?: string | null;
   total?: number | string | null;
@@ -191,20 +215,48 @@ export async function getDashboardAnalytics(
     countriesResult,
     productsResult,
   ] = await Promise.all([
-    supabase
-      .from("orders")
-      .select(
-        "id,order_number,customer_name,total,status,created_at,currency_code,country_id,countries(name,currency_code,currency_symbol)",
-      )
-      .gte("created_at", range.fromISO)
-      .lt("created_at", range.toISO)
-      .order("created_at", { ascending: false })
-      .limit(MAX_ORDER_ROWS),
-    supabase.from("orders").select("id", { count: "exact", head: true }),
-    supabase
-      .from("orders")
-      .select("id", { count: "exact", head: true })
-      .in("status", ["pending", "confirmed", "processing"]),
+    // Card orders the shopper never paid are not sales: they are left out of
+    // every figure. Before migration 202612080001 adds the payment columns the
+    // filtered queries fail, so each falls back to the unfiltered one.
+    withoutPaymentColumnsFallback(
+      () =>
+        supabase
+          .from("orders")
+          .select(
+            "id,order_number,customer_name,total,status,created_at,currency_code,country_id,payment_method,payment_status,countries(name,currency_code,currency_symbol)",
+          )
+          .gte("created_at", range.fromISO)
+          .lt("created_at", range.toISO)
+          .order("created_at", { ascending: false })
+          .limit(MAX_ORDER_ROWS),
+      () =>
+        supabase
+          .from("orders")
+          .select(
+            "id,order_number,customer_name,total,status,created_at,currency_code,country_id,countries(name,currency_code,currency_symbol)",
+          )
+          .gte("created_at", range.fromISO)
+          .lt("created_at", range.toISO)
+          .order("created_at", { ascending: false })
+          .limit(MAX_ORDER_ROWS),
+    ),
+    withoutPaymentColumnsFallback(
+      () => supabase.from("orders").select("id", { count: "exact", head: true }).or(PAID_OR_COD),
+      () => supabase.from("orders").select("id", { count: "exact", head: true }),
+    ),
+    withoutPaymentColumnsFallback(
+      () =>
+        supabase
+          .from("orders")
+          .select("id", { count: "exact", head: true })
+          .in("status", ["pending", "confirmed", "processing"])
+          .or(PAID_OR_COD),
+      () =>
+        supabase
+          .from("orders")
+          .select("id", { count: "exact", head: true })
+          .in("status", ["pending", "confirmed", "processing"]),
+    ),
     supabase.from("customers").select("id", { count: "exact", head: true }),
     supabase
       .from("countries")
@@ -224,7 +276,7 @@ export async function getDashboardAnalytics(
     countriesResult.error,
     productsResult.error,
   ].find(Boolean);
-  const orders = (ordersResult.data ?? []) as DashboardOrder[];
+  const orders = ((ordersResult.data ?? []) as DashboardOrder[]).filter((order) => !isUnpaidCardOrder(order));
 
   const from = new Date(range.fromISO);
   const to = new Date(range.toISO);

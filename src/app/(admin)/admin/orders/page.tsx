@@ -13,6 +13,7 @@ import {
   orderStatusLabel,
   orderStatusTone,
 } from "@/lib/orders/statuses";
+import { orderPaymentLabel, PAYMENT_FILTERS, paymentFilterColumns } from "@/lib/orders/payment";
 import type { Order } from "@/types/database";
 
 export const metadata = { title: "Orders" };
@@ -24,6 +25,7 @@ export default async function AdminOrdersPage({
     q?: string;
     country_id?: string;
     status?: string;
+    payment?: string;
     from?: string;
     to?: string;
   }>;
@@ -38,6 +40,7 @@ export default async function AdminOrdersPage({
       filters: {
         country_id: params.country_id,
         status: params.status,
+        ...paymentFilterColumns(params.payment),
       },
       from: params.from,
       to: params.to,
@@ -93,6 +96,14 @@ export default async function AdminOrdersPage({
                 </option>
               ))}
             </select>
+            <select className="h-10 rounded-md border border-zinc-300 px-3 text-sm" defaultValue={params.payment ?? ""} name="payment">
+              <option value="">All payments</option>
+              {Object.entries(PAYMENT_FILTERS).map(([value, filter]) => (
+                <option key={value} value={value}>
+                  {filter.label}
+                </option>
+              ))}
+            </select>
           </>
         }
         defaultQuery={params.q}
@@ -120,6 +131,14 @@ export default async function AdminOrdersPage({
                 {orderStatusLabel(row.status)}
               </StatusBadge>
             ),
+          },
+          {
+            key: "payment",
+            header: "Payment",
+            render: (row) => {
+              const payment = orderPaymentLabel(row);
+              return <StatusBadge tone={payment.tone}>{payment.label}</StatusBadge>;
+            },
           },
           { key: "total", header: "Total", render: (row) => `${row.currency_code ?? ""} ${row.total ?? "-"}` },
           { key: "date", header: "Created", render: (row) => <LocalDateTime value={row.created_at} /> },

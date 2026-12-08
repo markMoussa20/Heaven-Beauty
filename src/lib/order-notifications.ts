@@ -113,6 +113,7 @@ Order summary:
 Subtotal: {subtotal}
 Shipping: {shippingFee}
 Total: {total}
+Payment: {paymentMethod}
 
 Delivery method:
 {shippingAreaName}
@@ -509,6 +510,10 @@ function createTemplateContext(order: NotificationOrder, items: OrderItem[]) {
     notes: order.notes ?? "-",
     orderNumber: order.order_number ?? order.id,
     orderTrackingUrl,
+    paymentMethod:
+      order.payment_method === "CARD" && order.payment_status === "paid"
+        ? "Paid by card (nothing to collect)"
+        : "Cash on delivery",
     shippingAreaName: order.shipping_area_name ?? order.shipping_area ?? "",
     shippingFee: formatMoney(shippingFeeValue),
     subtotal: formatMoney(subtotalValue),

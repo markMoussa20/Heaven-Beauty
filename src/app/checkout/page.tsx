@@ -8,6 +8,7 @@ import {
 import { getDefaultCountryCode } from "@/lib/country/constants";
 import { getCountryItemPrices } from "@/lib/discounts/storefront";
 import type { CartPrice } from "@/lib/cart/pricing";
+import { isCardPaymentEnabled } from "@/lib/payments/areeba/config";
 import { createClient } from "@/lib/supabase/server";
 import type { ShippingZone } from "@/types/database";
 import type { Metadata } from "next";
@@ -51,6 +52,7 @@ export default async function CheckoutPage() {
 
   return (
     <CheckoutClient
+      cardPaymentEnabled={isCardPaymentEnabled(country.code)}
       country={country}
       idempotencyKey={randomUUID()}
       prices={prices}

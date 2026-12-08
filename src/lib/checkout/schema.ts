@@ -56,6 +56,8 @@ export const checkoutSchema = z.object({
   postalCode: z.string().trim().max(30, "Use 30 characters or fewer."),
   notes: z.string().trim().max(1000, "Use 1000 characters or fewer."),
   items: z.array(cartLineSchema).min(1).max(50),
+  /** CARD only where areeba is enabled for the country; the server re-checks. */
+  paymentMethod: z.enum(["COD", "CARD"]),
 });
 
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
@@ -83,6 +85,7 @@ export function readCheckoutForm(formData: FormData) {
     postalCode: formData.get("postal_code") ?? "",
     notes: formData.get("notes") ?? "",
     items,
+    paymentMethod: formData.get("payment_method") === "CARD" ? "CARD" : "COD",
   };
 }
 

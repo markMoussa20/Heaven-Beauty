@@ -403,6 +403,14 @@ export type Order = {
   wakilni_updated_at?: string | null;
   wakilni_tracking_notified_at?: string | null;
   public_tracking_token?: string | null;
+  /** 'COD' or 'CARD' (migration 202612080001). */
+  payment_method?: string | null;
+  /** not_required | awaiting_payment | paid | failed */
+  payment_status?: string | null;
+  /** areeba/Cybersource transaction id once verified. */
+  payment_reference?: string | null;
+  payment_details?: Record<string, unknown> | null;
+  paid_at?: string | null;
 };
 
 export type WakilniSyncLog = {

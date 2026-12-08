@@ -10,6 +10,7 @@ import {
   orderStatusLabel,
   orderStatusTone,
 } from "@/lib/orders/statuses";
+import { isUnpaidCardOrder, orderPaymentLabel } from "@/lib/orders/payment";
 import type { Order, OrderItem } from "@/types/database";
 import type { Metadata } from "next";
 
@@ -105,6 +106,7 @@ export default async function AdminOrderDetailPage({
               <p className="font-semibold">Total: {typedOrder.total == null ? "-" : formatPrice(typedOrder.total)}</p>
             </div>
           </section>
+          <PaymentSection order={typedOrder} />
           <section className="rounded-lg border border-zinc-200 bg-white p-4">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
@@ -129,6 +131,8 @@ export default async function AdminOrderDetailPage({
                 >
                   Open tracking
                 </a>
+              ) : isUnpaidCardOrder(typedOrder) ? (
+                <p className="text-sm text-zinc-500">Waiting for card payment</p>
               ) : (
                 <form action={retryWakilniOrder.bind(null, id)}>
                   <button
@@ -192,5 +196,78 @@ export default async function AdminOrderDetailPage({
         <ErrorMessage message="Order not found." />
       )}
     </div>
+  );
+}
+
+/** Cybersource card type codes; areeba accepts only these two. */
+function cardBrand(code: string | null) {
+  if (code === "001") return "Visa";
+  if (code === "002") return "Mastercard";
+  return code ? "Card" : null;
+}
+
+function PaymentSection({ order }: { order: Order }) {
+  const payment = orderPaymentLabel(order);
+  const details = (order.payment_details ?? {}) as Record<string, unknown>;
+  const detail = (key: string) => (details[key] == null ? null : String(details[key]));
+
+  return (
+    <section className="rounded-lg border border-zinc-200 bg-white p-4">
+      <h2 className="text-lg font-semibold">Payment</h2>
+      {isUnpaidCardOrder(order) ? (
+        <p className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+          Not paid. The customer chose card payment but did not complete it, so this order was not sent to
+          Wakilni and no order emails went out. Do not ship it unless the customer pays.
+        </p>
+      ) : null}
+      <dl className="mt-3 grid gap-3 text-sm md:grid-cols-3">
+        <div>
+          <dt className="text-xs text-zinc-500">Method / status</dt>
+          <dd className="mt-1">
+            <StatusBadge tone={payment.tone}>{payment.label}</StatusBadge>
+          </dd>
+        </div>
+        {order.payment_reference ? (
+          <div>
+            <dt className="text-xs text-zinc-500">areeba transaction</dt>
+            <dd className="mt-1 font-mono">{order.payment_reference}</dd>
+          </div>
+        ) : null}
+        {order.paid_at ? (
+          <div>
+            <dt className="text-xs text-zinc-500">Paid at</dt>
+            <dd className="mt-1 font-medium"><LocalDateTime value={order.paid_at} /></dd>
+          </div>
+        ) : null}
+        {detail("amount") ? (
+          <div>
+            <dt className="text-xs text-zinc-500">Amount charged</dt>
+            <dd className="mt-1 font-medium">{detail("currency")} {detail("amount")}</dd>
+          </div>
+        ) : null}
+        {detail("approvalCode") ? (
+          <div>
+            <dt className="text-xs text-zinc-500">Approval code</dt>
+            <dd className="mt-1 font-mono">{detail("approvalCode")}</dd>
+          </div>
+        ) : null}
+        {detail("cardSuffix") || detail("cardType") ? (
+          <div>
+            <dt className="text-xs text-zinc-500">Card</dt>
+            <dd className="mt-1 font-medium">
+              {[cardBrand(detail("cardType")), detail("cardSuffix") ? `ending ${detail("cardSuffix")}` : null]
+                .filter(Boolean)
+                .join(" ")}
+            </dd>
+          </div>
+        ) : null}
+        {detail("lastError") ? (
+          <div className="md:col-span-3">
+            <dt className="text-xs text-zinc-500">Last payment problem</dt>
+            <dd className="mt-1 text-red-700">{detail("lastError")}</dd>
+          </div>
+        ) : null}
+      </dl>
+    </section>
   );
 }
