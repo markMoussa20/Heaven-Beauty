@@ -16,6 +16,9 @@ update public.orders set payment_method = 'COD' where payment_method is null;
 alter table public.orders alter column payment_method set default 'COD';
 alter table public.orders alter column payment_method set not null;
 
+-- Live also has a legacy check allowing only 'COD' (not in any migration); it
+-- would reject every card order, so it gives way to the COD/CARD check below.
+alter table public.orders drop constraint if exists orders_payment_method_cod;
 alter table public.orders drop constraint if exists orders_payment_method_valid;
 alter table public.orders add constraint orders_payment_method_valid
   check (payment_method in ('COD', 'CARD'));
