@@ -52,7 +52,7 @@ export default async function CheckoutPage() {
 
   return (
     <CheckoutClient
-      cardPaymentEnabled={isCardPaymentEnabled(country.code)}
+      cardPaymentEnabled={isCardPaymentEnabled(country)}
       country={country}
       idempotencyKey={randomUUID()}
       prices={prices}

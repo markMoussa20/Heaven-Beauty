@@ -29,7 +29,7 @@ type CardOrder = {
   payment_method: string | null;
   payment_status: string | null;
   public_tracking_token: string | null;
-  countries: { code: string | null } | null;
+  countries: { code: string | null; card_payments_enabled?: boolean | null } | null;
 };
 
 export type CardSessionResult = { ok: true; sessionJwt: string } | { ok: false; error: string };
@@ -65,10 +65,12 @@ function db() {
 
 async function loadCardOrder(orderId: string) {
   if (!UUID.test(orderId)) return null;
+  // countries(*), not countries(code,card_payments_enabled): a database without
+  // that switch then reads as card payment off instead of failing the lookup.
   const { data } = await db()
     .from("orders")
     .select(
-      "id, order_number, total, currency_code, customer_name, customer_email, customer_phone, address_line, city, payment_method, payment_status, public_tracking_token, countries(code)",
+      "id, order_number, total, currency_code, customer_name, customer_email, customer_phone, address_line, city, payment_method, payment_status, public_tracking_token, countries(*)",
     )
     .eq("id", orderId)
     .maybeSingle();
@@ -102,7 +104,7 @@ export async function startCardPayment(orderId: string): Promise<CardSessionResu
   const order = await loadCardOrder(orderId);
   if (!credentials || !order) return { ok: false, error: "This order cannot be paid by card." };
   if (order.payment_status === "paid") return { ok: false, error: "This order is already paid." };
-  if (!isCardPaymentEnabled(order.countries?.code)) {
+  if (!isCardPaymentEnabled(order.countries)) {
     return { ok: false, error: "Card payment is not available for this country." };
   }
 

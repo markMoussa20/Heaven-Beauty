@@ -203,6 +203,8 @@ export type Country = {
   price_conversion_base_currency?: string | null;
   /** IANA timezone used for country-local schedules (promo banners). */
   timezone?: string | null;
+  /** Offer areeba card payment here (also needs the AREEBA_* server keys). */
+  card_payments_enabled?: boolean | null;
   created_at?: string | null;
   updated_at?: string | null;
 };

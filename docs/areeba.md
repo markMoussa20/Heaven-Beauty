@@ -1,7 +1,7 @@
 # Card payments (areeba)
 
-Shoppers in the countries listed in `AREEBA_COUNTRIES` (default `LB`) can pay
-by Visa or Mastercard. areeba runs on Cybersource **Unified Checkout**: the card
+Shoppers in countries with **Card payments** switched on (admin > Countries)
+can pay by Visa or Mastercard. areeba runs on Cybersource **Unified Checkout**: the card
 form is areeba's own frame, so card numbers never reach our server.
 
 ## How a card order works
@@ -25,6 +25,12 @@ form is areeba's own frame, so card numbers never reach our server.
 
 ## Admin
 
+- **Countries**: each country has a **Card payments (areeba)** switch, off by
+  default. Card payment shows at checkout only when the switch is on *and* the
+  areeba keys are set on the server. The table shows On, Off, or **On (no
+  keys)** when the switch is on but the server has no keys. Switching a country
+  off hides the option for new orders; a payment already in progress still
+  completes.
 - **Orders** has a Payment column and filter: Cash on delivery, Paid by card,
   Card - not paid, Card payment failed.
 - A card order that is not paid shows **Not paid - do not ship**, and the
@@ -46,10 +52,9 @@ before cancelling them.
 | `AREEBA_MERCHANT_ID` | Merchant ID from areeba |
 | `AREEBA_KEY_ID` | Shared secret key ID |
 | `AREEBA_SECRET_KEY` | Shared secret (base64) |
-| `AREEBA_COUNTRIES` | Country codes offering card payment, comma separated. Default `LB` |
 
 All are server-only; never prefix them with `NEXT_PUBLIC_`. Without them the
-card option is simply not shown. Keep test keys in Preview only, never
+card option is not shown in any country, whatever the admin switches say. Keep test keys in Preview only, never
 Production.
 
 ## Going live
@@ -57,9 +62,13 @@ Production.
 1. ~~Run `supabase/migrations/202612080001_card_payments.sql` on the live
    database.~~ Done on 2026-12-08. It also removed live's old
    `orders_payment_method_cod` check, which allowed cash orders only.
-2. Get live keys from areeba and set the variables above in Vercel Production,
-   with `AREEBA_API_HOST=api.cybersource.com`.
-3. Place one small real order and refund it from the areeba portal.
+2. Run `supabase/migrations/202612080002_country_card_payments.sql` on the
+   live database **before** deploying this code: the admin country form saves
+   the new switch, so saving a country fails until the column exists.
+3. Get live keys from areeba and set the variables above in Vercel Production,
+   with `AREEBA_API_HOST=api.cybersource.com`, then deploy.
+4. In admin > Countries, edit Lebanon, tick **Card payments (areeba)**, save.
+5. Place one small real order and refund it from the areeba portal.
 
 ## Testing locally
 
