@@ -4,6 +4,7 @@ import { cache } from "react";
 
 import { ProductDetail } from "@/components/products/ProductDetail";
 import { ProductCard } from "@/components/products/ProductCard";
+import { getBundleParts } from "@/lib/bundles/load";
 import { getSelectedCountryCode } from "@/lib/country";
 import { getVisibleCountryItems } from "@/lib/products";
 import { createClient } from "@/lib/supabase/server";
@@ -56,13 +57,16 @@ export default async function ProductPage({
   ].filter((path, index, paths): path is string => Boolean(path) && paths.indexOf(path) === index);
   const imageUrls = [product.main_image_url, ...imagePaths.map((path) => getProductImageUrl(supabase, path))]
     .filter((url, index, urls): url is string => Boolean(url) && urls.indexOf(url) === index);
+  const bundleParts = item.bundle
+    ? ((await getBundleParts([product.id], item.country_id)).get(product.id) ?? [])
+    : [];
   const relatedItems = items
     .filter((candidate) => candidate.id !== item.id)
     .slice(0, 4);
 
   return (
     <main className="bg-hb-bg text-hb-accent">
-      <ProductDetail imageUrls={imageUrls} item={item} />
+      <ProductDetail bundleParts={bundleParts} imageUrls={imageUrls} item={item} />
       {relatedItems.length > 0 ? (
         <section className="mx-auto max-w-7xl px-5 pb-16 pt-4 sm:px-8 lg:px-10 lg:pb-24">
           <h2 className="text-[28px] font-normal text-hb-accent sm:text-4xl">Related Products</h2>

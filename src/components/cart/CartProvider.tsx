@@ -14,6 +14,7 @@ import {
   summarizeCart,
   type CartPrice,
 } from "@/lib/cart/pricing";
+import { bundleLineKey, type BundlePick } from "@/lib/bundles/rules";
 import { MAX_LINE_QUANTITY } from "@/lib/checkout/schema";
 
 const CART_STORAGE_KEY = "heaven-beauty-cart";
@@ -30,7 +31,18 @@ export type CartItem = {
   currencySymbol: string;
   countryCode: string;
   quantity: number;
+  /** Set for bundles: the shopper's picks (choice parts only). */
+  bundlePicks?: BundlePick[];
+  /** Everything in the bundle, by name, for the cart and checkout summary. */
+  bundleContents?: Array<{ product: string; quantity: number }>;
+  /** Line identity: the country item, plus the picks for a bundle. */
+  lineKey?: string;
 };
+
+/** A line's identity. Lines saved before bundles existed have no lineKey. */
+export function lineKeyOf(item: Pick<CartItem, "countryItemId" | "lineKey">) {
+  return item.lineKey ?? item.countryItemId;
+}
 
 type CartContextValue = {
   items: CartItem[];
@@ -46,8 +58,8 @@ type CartContextValue = {
   addItem: (item: Omit<CartItem, "quantity">, quantity?: number) => void;
   closeCart: () => void;
   openCart: () => void;
-  updateQuantity: (countryItemId: string, quantity: number) => void;
-  removeItem: (countryItemId: string) => void;
+  updateQuantity: (lineKey: string, quantity: number) => void;
+  removeItem: (lineKey: string) => void;
   clearCart: () => void;
 };
 
@@ -95,17 +107,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const addItem = useCallback(
     (item: Omit<CartItem, "quantity">, quantity = 1) => {
+      const key = bundleLineKey(item.countryItemId, item.bundlePicks);
       setItems((currentItems) => {
         const sameCountryItems = currentItems.filter(
           (currentItem) => currentItem.countryCode === item.countryCode,
         );
-        const existingItem = sameCountryItems.find(
-          (currentItem) => currentItem.countryItemId === item.countryItemId,
-        );
+        const existingItem = sameCountryItems.find((currentItem) => lineKeyOf(currentItem) === key);
 
         if (existingItem) {
           return sameCountryItems.map((currentItem) =>
-            currentItem.countryItemId === item.countryItemId
+            lineKeyOf(currentItem) === key
               ? {
                   ...currentItem,
                   quantity: capQuantity(currentItem.quantity + quantity),
@@ -116,18 +127,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           );
         }
 
-        return [...sameCountryItems, { ...item, quantity: capQuantity(quantity) }];
+        return [...sameCountryItems, { ...item, lineKey: key, quantity: capQuantity(quantity) }];
       });
       setCartVersion((version) => version + 1);
     },
     [],
   );
 
-  const updateQuantity = useCallback((countryItemId: string, quantity: number) => {
+  const updateQuantity = useCallback((lineKey: string, quantity: number) => {
     setItems((currentItems) =>
       currentItems
         .map((item) =>
-          item.countryItemId === countryItemId
+          lineKeyOf(item) === lineKey
             ? { ...item, quantity: Math.min(MAX_LINE_QUANTITY, Math.max(0, quantity)) }
             : item,
         )
@@ -136,9 +147,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setCartVersion((version) => version + 1);
   }, []);
 
-  const removeItem = useCallback((countryItemId: string) => {
+  const removeItem = useCallback((lineKey: string) => {
     setItems((currentItems) =>
-      currentItems.filter((item) => item.countryItemId !== countryItemId),
+      currentItems.filter((item) => lineKeyOf(item) !== lineKey),
     );
     setCartVersion((version) => version + 1);
   }, []);

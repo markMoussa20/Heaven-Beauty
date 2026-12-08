@@ -1,5 +1,6 @@
 import Link from "@/components/ui/IntentPrefetchLink";
 
+import { orderLineName } from "@/lib/bundles/rules";
 import type { Order, OrderItem } from "@/types/database";
 
 type TrackingOrder = Order & {
@@ -134,7 +135,7 @@ export function OrderTrackingView({
                 {items.map((item) => (
                   <div className="flex items-start justify-between gap-5 py-4" key={item.id}>
                     <div>
-                      <p className="font-medium">{item.product_name ?? "Product"}</p>
+                      <p className="font-medium">{orderLineName(item)}</p>
                       <p className="mt-1 text-sm text-[#6c7180]">
                         {money(order, item.unit_price)} × {item.quantity}
                       </p>

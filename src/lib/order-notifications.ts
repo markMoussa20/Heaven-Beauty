@@ -2,6 +2,7 @@ import "server-only";
 
 import nodemailer from "nodemailer";
 
+import { orderLineName } from "@/lib/bundles/rules";
 import { getOrderTrackingUrl } from "@/lib/site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type {
@@ -488,13 +489,13 @@ function createTemplateContext(order: NotificationOrder, items: OrderItem[]) {
   const itemsText = items
     .map(
       (item) =>
-        `${item.product_name ?? "Product"}\n${formatMoney(item.unit_price)} x ${item.quantity}\n${formatMoney(getItemLineTotal(item))}`,
+        `${orderLineName(item)}\n${formatMoney(item.unit_price)} x ${item.quantity}\n${formatMoney(getItemLineTotal(item))}`,
     )
     .join("\n\n");
   const itemsCompactText = items
     .map((item) => {
       const lineTotal = getItemLineTotal(item);
-      return `${item.quantity}x ${item.product_name ?? "Product"} (${formatMoney(lineTotal)})`;
+      return `${item.quantity}x ${orderLineName(item)} (${formatMoney(lineTotal)})`;
     })
     .join("; ");
   const orderTrackingUrl = getOrderTrackingUrl(order.public_tracking_token);

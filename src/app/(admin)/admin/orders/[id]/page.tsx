@@ -12,6 +12,7 @@ import {
   orderStatusTone,
 } from "@/lib/orders/statuses";
 import { isUnpaidCardOrder, orderPaymentLabel } from "@/lib/orders/payment";
+import { readBundleSnapshot } from "@/lib/bundles/rules";
 import type { Order, OrderItem, PaymentAttempt } from "@/types/database";
 import type { Metadata } from "next";
 
@@ -189,7 +190,19 @@ export default async function AdminOrderDetailPage({
                 <tbody>
                   {orderItems.map((item) => (
                     <tr className="border-t border-zinc-100" key={item.id}>
-                      <td className="py-2">{item.product_name ?? String(item.products?.name ?? item.country_items?.products ?? "-")}</td>
+                      <td className="py-2">
+                        {item.product_name ?? String(item.products?.name ?? item.country_items?.products ?? "-")}
+                        {readBundleSnapshot(item.bundle_selection).length ? (
+                          <ul className="mt-1 space-y-0.5 text-xs text-zinc-500">
+                            {readBundleSnapshot(item.bundle_selection).map((entry, index) => (
+                              <li key={`${entry.productId}-${index}`}>
+                                {entry.quantity} x {entry.product}
+                                <span className="text-zinc-400"> · {entry.part}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                      </td>
                       <td>{item.quantity}</td>
                       <td>{formatPrice(item.original_unit_price ?? item.unit_price)}</td>
                       <td>

@@ -41,6 +41,27 @@ describe("buildWakilniPackages", () => {
     });
   });
 
+  it("lists what is inside a bundle so the driver can check it", () => {
+    const [pkg] = buildWakilniPackages(
+      order,
+      [
+        {
+          product_name: "Christmas Bundle",
+          quantity: 1,
+          bundle_selection: [
+            { part: "Included", productId: "b", product: "The Cloudy Brush", quantity: 1 },
+            { part: "Choose 3 tints", productId: "l", product: "Heavenly Tint - Love", quantity: 2 },
+            { part: "Choose 3 tints", productId: "k", product: "Sparkly Tint - Kind", quantity: 1 },
+          ],
+        },
+      ],
+      58,
+    );
+    expect(pkg.name).toBe(
+      "Order HB-1042: 1x Christmas Bundle (The Cloudy Brush; Heavenly Tint - Love x2; Sparkly Tint - Kind)",
+    );
+  });
+
   it("caps very long contents lists", () => {
     const items = Array.from({ length: 30 }, (_, i) => ({
       product_name: `Long product name number ${i}`,

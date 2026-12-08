@@ -11,6 +11,7 @@ import {
   validateCheckout,
   type CheckoutFieldErrors,
 } from "@/lib/checkout/schema";
+import { mergeCheckoutLines, prepareCheckoutLines } from "@/lib/bundles/checkout";
 import { finalizeOrder } from "@/lib/checkout/finalize";
 import { isCardPaymentEnabled } from "@/lib/payments/areeba/config";
 import { outOfStockMessage } from "@/lib/stock";
@@ -42,17 +43,11 @@ export async function submitCheckout(
     return { ok: false, error: message, fieldErrors: parsed.fieldErrors };
   }
 
-  const uniqueItems = new Map<string, number>();
-  for (const item of parsed.data.items) {
-    uniqueItems.set(item.countryItemId, (uniqueItems.get(item.countryItemId) ?? 0) + item.quantity);
-  }
-  const items = [...uniqueItems].map(([countryItemId, quantity]) => ({
-    countryItemId,
-    country_item_id: countryItemId,
-    quantity,
-    qty: quantity,
-  }));
-  if (items.some((item) => item.quantity > MAX_LINE_QUANTITY)) {
+  // Lines add up when they are the same product with the same bundle picks;
+  // two bundles with different picks stay two lines.
+  const mergedLines = mergeCheckoutLines(parsed.data.items);
+  const uniqueItems = new Set(mergedLines.map((line) => line.countryItemId));
+  if (mergedLines.some((item) => item.quantity > MAX_LINE_QUANTITY)) {
     const message = `A product quantity cannot exceed ${MAX_LINE_QUANTITY}.`;
     queueProblemEmail(formData, fingerprint, message, [{ field: "items", code: "too_big" }]);
     return { ok: false, error: message };
@@ -65,12 +60,20 @@ export async function submitCheckout(
 
   const supabase = createAdminClient();
 
-  const outOfStock = await findOutOfStockProducts(supabase, [...uniqueItems.keys()]);
+  const outOfStock = await findOutOfStockProducts(supabase, [...uniqueItems]);
   if (outOfStock.length > 0) {
     const message = outOfStockMessage(outOfStock);
     queueProblemEmail(formData, fingerprint, message, [{ field: "order", code: "OUT_OF_STOCK" }]);
     return { ok: false, error: message };
   }
+
+  // Bundles: the picks must match the bundle and be in stock in this country.
+  const prepared = await prepareCheckoutLines(parsed.data.countryId, mergedLines);
+  if (!prepared.ok) {
+    queueProblemEmail(formData, fingerprint, prepared.message, [{ field: "items", code: "BUNDLE_SELECTION" }]);
+    return { ok: false, error: prepared.message };
+  }
+  const items = prepared.lines;
 
   if (parsed.data.paymentMethod === "CARD") {
     if (!(await isCardPaymentEnabled(parsed.data.countryId))) {

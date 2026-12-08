@@ -509,6 +509,8 @@ export type OrderItem = {
   discount_name?: string | null;
   /** Per-unit saving. */
   discount_amount?: number | string | null;
+  /** Bundles only: what was in it, [{ part, productId, product, quantity }]. */
+  bundle_selection?: unknown;
 };
 
 export type AdminUser = {
@@ -656,4 +658,6 @@ export type CountryItemWithProduct = CountryItem & {
   countries: Country;
   /** Attached by withPricing(); absent when prices could not be loaded. */
   pricing?: ItemPricing;
+  /** Set when the product is a bundle; hasChoices means the shopper must pick items on its page. */
+  bundle?: { hasChoices: boolean };
 };

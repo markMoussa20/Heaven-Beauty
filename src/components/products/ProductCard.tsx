@@ -185,18 +185,30 @@ export function ProductCard({
           </div>
         </div>
       </div>
-      <button
-        className={`w-full rounded-[3px] bg-hb-btn px-5 font-normal text-white transition duration-300 hover:bg-hb-btn-hover disabled:cursor-not-allowed disabled:bg-zinc-300 disabled:hover:bg-zinc-300 ${
-          isDialog
-            ? "min-h-12 py-3 text-base"
-            : "min-h-12 py-3 text-sm sm:min-h-14 sm:py-4 sm:text-base"
-        }`}
-        disabled={soldOut}
-        onClick={handleAddToCart}
-        type="button"
-      >
-        {soldOut ? "Sold out" : justAdded ? "Added" : "Add to cart"}
-      </button>
+      {item.bundle?.hasChoices && productHref && !soldOut ? (
+        // A bundle with choices is added from its page, once the items are picked.
+        <Link
+          className={`grid w-full place-items-center rounded-[3px] bg-hb-btn px-5 text-center font-normal text-white transition duration-300 hover:bg-hb-btn-hover ${
+            isDialog ? "min-h-12 py-3 text-base" : "min-h-12 py-3 text-sm sm:min-h-14 sm:py-4 sm:text-base"
+          }`}
+          href={productHref}
+        >
+          Choose items
+        </Link>
+      ) : (
+        <button
+          className={`w-full rounded-[3px] bg-hb-btn px-5 font-normal text-white transition duration-300 hover:bg-hb-btn-hover disabled:cursor-not-allowed disabled:bg-zinc-300 disabled:hover:bg-zinc-300 ${
+            isDialog
+              ? "min-h-12 py-3 text-base"
+              : "min-h-12 py-3 text-sm sm:min-h-14 sm:py-4 sm:text-base"
+          }`}
+          disabled={soldOut}
+          onClick={handleAddToCart}
+          type="button"
+        >
+          {soldOut ? "Sold out" : justAdded ? "Added" : "Add to cart"}
+        </button>
+      )}
     </article>
   );
 }

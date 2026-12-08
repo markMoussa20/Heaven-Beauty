@@ -37,7 +37,7 @@ export const getFeaturedCountryItems = cache(async function getFeaturedCountryIt
     return [];
   }
 
-  return withPricing((data ?? []) as CountryItemWithProduct[]);
+  return withBundleFlags(await withPricing((data ?? []) as CountryItemWithProduct[]));
 });
 
 export const getVisibleCountryItems = cache(async function getVisibleCountryItems(
@@ -65,5 +65,36 @@ export const getVisibleCountryItems = cache(async function getVisibleCountryItem
     return [];
   }
 
-  return withPricing((data ?? []) as CountryItemWithProduct[]);
+  return withBundleFlags(await withPricing((data ?? []) as CountryItemWithProduct[]));
 });
+
+/**
+ * Marks bundles so cards can send shoppers to the product page to choose their
+ * items. A database without the bundle tables simply has no bundles.
+ */
+async function withBundleFlags(items: CountryItemWithProduct[]): Promise<CountryItemWithProduct[]> {
+  const productIds = [...new Set(items.map((item) => item.product_id))];
+  if (productIds.length === 0) return items;
+  const supabase = await createClient();
+  const { data, error } = await (supabase as unknown as {
+    from: (table: "bundle_parts") => {
+      select: (columns: string) => {
+        in: (column: string, values: string[]) => PromiseLike<{
+          data: Array<{ bundle_product_id: string; kind: string }> | null;
+          error: { message: string } | null;
+        }>;
+      };
+    };
+  })
+    .from("bundle_parts")
+    .select("bundle_product_id, kind")
+    .in("bundle_product_id", productIds);
+  if (error || !data?.length) return items;
+  const bundles = new Map<string, boolean>();
+  for (const part of data) {
+    bundles.set(part.bundle_product_id, (bundles.get(part.bundle_product_id) ?? false) || part.kind === "choice");
+  }
+  return items.map((item) =>
+    bundles.has(item.product_id) ? { ...item, bundle: { hasChoices: bundles.get(item.product_id) === true } } : item,
+  );
+}

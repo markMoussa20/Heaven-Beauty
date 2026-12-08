@@ -1,0 +1,152 @@
+/**
+ * Bundles: a product made of parts. A fixed part is one product, always
+ * included; a choice part asks the shopper to pick `pickCount` items from its
+ * options. These functions are shared by the product page, the cart and the
+ * checkout server action, so they hold no database access.
+ */
+
+export type BundleOption = {
+  productId: string;
+  name: string;
+  slug?: string | null;
+  imageUrl?: string | null;
+  /** Active, sold in the shopper's country and not marked out of stock. */
+  available: boolean;
+};
+
+export type BundlePart = {
+  id: string;
+  kind: "fixed" | "choice";
+  label: string;
+  /** Fixed: how many of the product. Choice: how many to pick. */
+  pickCount: number;
+  allowRepeats: boolean;
+  options: BundleOption[];
+};
+
+/** What the shopper chose in one choice part. Fixed parts are never sent. */
+export type BundlePick = { partId: string; productId: string; quantity: number };
+
+/** What the order line stores: everything in the bundle, by name. */
+export type BundleSnapshotItem = { part: string; productId: string; product: string; quantity: number };
+
+export function hasChoices(parts: BundlePart[]) {
+  return parts.some((part) => part.kind === "choice");
+}
+
+/** Merges repeated picks and orders them, so equal choices compare equal. */
+export function normalizePicks(picks: BundlePick[]): BundlePick[] {
+  const merged = new Map<string, BundlePick>();
+  for (const pick of picks) {
+    if (!pick || pick.quantity <= 0) continue;
+    const key = `${pick.partId}:${pick.productId}`;
+    const existing = merged.get(key);
+    merged.set(key, { ...pick, quantity: (existing?.quantity ?? 0) + pick.quantity });
+  }
+  return [...merged.values()].sort((a, b) =>
+    a.partId === b.partId ? a.productId.localeCompare(b.productId) : a.partId.localeCompare(b.partId),
+  );
+}
+
+/**
+ * Identity of a cart or order line. Two bundles with different picks are two
+ * lines; the same bundle with the same picks adds up.
+ */
+export function bundleLineKey(countryItemId: string, picks?: BundlePick[] | null) {
+  if (!picks?.length) return countryItemId;
+  return `${countryItemId}|${normalizePicks(picks)
+    .map((pick) => `${pick.partId}:${pick.productId}x${pick.quantity}`)
+    .join(",")}`;
+}
+
+export function pickedCount(part: BundlePart, picks: BundlePick[]) {
+  return picks.filter((pick) => pick.partId === part.id).reduce((sum, pick) => sum + pick.quantity, 0);
+}
+
+export type PickCheck =
+  | { ok: true; picks: BundlePick[]; snapshot: BundleSnapshotItem[] }
+  | { ok: false; message: string };
+
+/**
+ * Checks the shopper's picks against the bundle and returns the full contents
+ * to store on the order (fixed parts first, then the picks, in admin order).
+ */
+export function checkPicks(bundleName: string, parts: BundlePart[], rawPicks: BundlePick[]): PickCheck {
+  const picks = normalizePicks(rawPicks);
+  const partsById = new Map(parts.map((part) => [part.id, part]));
+
+  for (const pick of picks) {
+    const part = partsById.get(pick.partId);
+    if (!part || part.kind !== "choice") {
+      return { ok: false, message: `${bundleName} has changed. Please choose its items again.` };
+    }
+    if (!Number.isInteger(pick.quantity) || pick.quantity < 1) {
+      return { ok: false, message: `${bundleName}: check the items you chose.` };
+    }
+    const option = part.options.find((item) => item.productId === pick.productId);
+    if (!option) {
+      return { ok: false, message: `${bundleName} has changed. Please choose its items again.` };
+    }
+    if (!option.available) {
+      return { ok: false, message: `${option.name} is not available in ${bundleName} right now. Please choose another.` };
+    }
+    if (!part.allowRepeats && pick.quantity > 1) {
+      return { ok: false, message: `${bundleName}: each item in "${part.label}" can be chosen only once.` };
+    }
+  }
+
+  const snapshot: BundleSnapshotItem[] = [];
+  for (const part of parts) {
+    if (part.kind === "fixed") {
+      const option = part.options[0];
+      if (!option) continue;
+      if (!option.available) {
+        return { ok: false, message: `${bundleName} is not available right now: ${option.name} is out of stock.` };
+      }
+      snapshot.push({ part: part.label, productId: option.productId, product: option.name, quantity: part.pickCount });
+      continue;
+    }
+    const count = pickedCount(part, picks);
+    if (count !== part.pickCount) {
+      return {
+        ok: false,
+        message: `${bundleName}: "${part.label}" needs ${part.pickCount} item${part.pickCount === 1 ? "" : "s"} (you chose ${count}).`,
+      };
+    }
+    for (const option of part.options) {
+      const pick = picks.find((item) => item.partId === part.id && item.productId === option.productId);
+      if (pick) snapshot.push({ part: part.label, productId: option.productId, product: option.name, quantity: pick.quantity });
+    }
+  }
+  return { ok: true, picks, snapshot };
+}
+
+/** "The Cloudy Brush; Heavenly Tint - Love x2; Sparkly Tint - Kind" */
+export function describeBundle(items: Array<{ product: string; quantity: number }> | null | undefined) {
+  if (!items?.length) return "";
+  return items.map((item) => (item.quantity > 1 ? `${item.product} x${item.quantity}` : item.product)).join("; ");
+}
+
+/** Reads order_items.bundle_selection, which is stored JSON. */
+export function readBundleSnapshot(value: unknown): BundleSnapshotItem[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
+    .map((item) => ({
+      part: String(item.part ?? ""),
+      productId: String(item.productId ?? ""),
+      product: String(item.product ?? ""),
+      quantity: Number(item.quantity ?? 1) || 1,
+    }))
+    .filter((item) => item.product);
+}
+
+/**
+ * An order line's name as staff and shoppers see it, with a bundle's contents:
+ * "Christmas Bundle (The Cloudy Brush; Heavenly Tint - Love x2)".
+ */
+export function orderLineName(item: { product_name?: string | null; bundle_selection?: unknown }, fallback = "Product") {
+  const name = item.product_name?.trim() || fallback;
+  const contents = describeBundle(readBundleSnapshot(item.bundle_selection));
+  return contents ? `${name} (${contents})` : name;
+}

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { orderLineName } from "@/lib/bundles/rules";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { orderStatusLabel } from "@/lib/orders/statuses";
 
@@ -186,7 +187,10 @@ export async function getOrdersForExport(filters: OrderExportFilters) {
       return {
         orderNumber: parent?.orderNumber ?? String(item.order_id),
         createdAt: parent?.createdAt ?? null,
-        product: text(item.product_name) || text(products?.name),
+        product: orderLineName({
+          product_name: text(item.product_name) || text(products?.name),
+          bundle_selection: item.bundle_selection,
+        }),
         quantity,
         originalUnitPrice: item.original_unit_price == null ? unitPrice : toNumber(item.original_unit_price),
         unitPrice,

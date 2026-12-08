@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "@/components/ui/IntentPrefetchLink";
 import { Minus, Plus, Trash2, X } from "lucide-react";
 
-import { useCart } from "@/components/cart/CartProvider";
+import { lineKeyOf, useCart } from "@/components/cart/CartProvider";
 import { lineOriginalUnitPrice } from "@/lib/cart/pricing";
 
 export function CartDrawer() {
@@ -59,7 +59,7 @@ export function CartDrawer() {
           {items.length > 0 ? (
             <div className="space-y-8">
               {items.map((item) => (
-                <div className="grid grid-cols-[88px_1fr_auto] gap-5" key={item.countryItemId}>
+                <div className="grid grid-cols-[88px_1fr_auto] gap-5" key={lineKeyOf(item)}>
                   {item.imageUrl ? (
                     <Image
                       alt={item.name}
@@ -75,12 +75,22 @@ export function CartDrawer() {
                     <p className="line-clamp-2 text-sm font-semibold uppercase tracking-wide">
                       {item.name}
                     </p>
+                    {item.bundleContents?.length ? (
+                      <ul className="mt-1 space-y-0.5 text-xs opacity-80">
+                        {item.bundleContents.map((part) => (
+                          <li key={part.product}>
+                            {part.quantity > 1 ? `${part.quantity} x ` : ""}
+                            {part.product}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
                     <div className="mt-4 inline-flex items-center border-b border-hb-accent">
                       <button
                         aria-label={`Decrease ${item.name}`}
                         className="grid h-11 w-11 place-items-center text-hb-deep transition hover:bg-white/50"
                         onClick={() =>
-                          updateQuantity(item.countryItemId, item.quantity - 1)
+                          updateQuantity(lineKeyOf(item), item.quantity - 1)
                         }
                         type="button"
                       >
@@ -93,7 +103,7 @@ export function CartDrawer() {
                         aria-label={`Increase ${item.name}`}
                         className="grid h-11 w-11 place-items-center text-hb-deep transition hover:bg-white/50"
                         onClick={() =>
-                          updateQuantity(item.countryItemId, item.quantity + 1)
+                          updateQuantity(lineKeyOf(item), item.quantity + 1)
                         }
                         type="button"
                       >
@@ -105,7 +115,7 @@ export function CartDrawer() {
                     <button
                       aria-label={`Remove ${item.name}`}
                       className="grid h-11 w-11 place-items-center text-hb-deep transition hover:bg-white/50"
-                      onClick={() => removeItem(item.countryItemId)}
+                      onClick={() => removeItem(lineKeyOf(item))}
                       type="button"
                     >
                       <Trash2 className="h-5 w-5" />

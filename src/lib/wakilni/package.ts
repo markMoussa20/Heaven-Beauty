@@ -1,9 +1,10 @@
+import { orderLineName } from "@/lib/bundles/rules";
 import type { Order, OrderItem } from "@/types/database";
 
 const MAX_NAME_LENGTH = 190;
 
 type PackageOrder = Pick<Order, "id" | "order_number">;
-type PackageItem = Pick<OrderItem, "product_name" | "quantity">;
+type PackageItem = Pick<OrderItem, "product_name" | "quantity" | "bundle_selection">;
 
 export type WakilniPackage = {
   quantity: number;
@@ -23,7 +24,7 @@ export function buildWakilniPackages(
 ): WakilniPackage[] {
   const reference = order.order_number || order.id;
   const contents = items
-    .map((item) => `${item.quantity}x ${item.product_name?.trim() || "Beauty product"}`)
+    .map((item) => `${item.quantity}x ${orderLineName(item, "Beauty product")}`)
     .join(", ");
   const fullName = contents ? `Order ${reference}: ${contents}` : `Order ${reference}`;
   const name =

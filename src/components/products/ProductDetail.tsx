@@ -5,17 +5,22 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
 import { useCart } from "@/components/cart/CartProvider";
+import { BundlePicker } from "@/components/products/BundlePicker";
 import { trackMetaEvent } from "@/lib/analytics/meta-pixel";
 import { toTikTokContents, trackTikTokEvent } from "@/lib/analytics/tiktok-pixel";
+import { checkPicks, pickedCount, type BundlePart, type BundlePick } from "@/lib/bundles/rules";
 import { MAX_LINE_QUANTITY } from "@/lib/checkout/schema";
 import { formatPrice, getItemPricing } from "@/lib/pricing";
 import { isSoldOut } from "@/lib/stock";
 import type { CountryItemWithProduct } from "@/types/database";
 
 export function ProductDetail({
+  bundleParts = [],
   imageUrls,
   item,
 }: {
+  /** Set when the product is a bundle. */
+  bundleParts?: BundlePart[];
   imageUrls: string[];
   item: CountryItemWithProduct;
 }) {
@@ -30,7 +35,18 @@ export function ProductDetail({
     country.currency_symbol.trim().toUpperCase() !==
     country.currency_code.trim().toUpperCase();
   const imageUrl = imageUrls[activeImage] ?? null;
-  const soldOut = isSoldOut(item);
+  const isBundle = bundleParts.length > 0;
+  const [picks, setPicks] = useState<BundlePick[]>([]);
+  // A bundle whose fixed item is sold out cannot be bought either.
+  const fixedSoldOut = bundleParts.some(
+    (part) => part.kind === "fixed" && part.options[0] && !part.options[0].available,
+  );
+  const soldOut = isSoldOut(item) || fixedSoldOut;
+  const bundleCheck = isBundle ? checkPicks(product.name, bundleParts, picks) : null;
+  const stillToChoose = bundleParts
+    .filter((part) => part.kind === "choice")
+    .reduce((sum, part) => sum + Math.max(0, part.pickCount - pickedCount(part, picks)), 0);
+  const bundleReady = !isBundle || (bundleCheck?.ok ?? false);
 
   const viewContentSentRef = useRef<string | null>(null);
 
@@ -57,7 +73,13 @@ export function ProductDetail({
   }, [country.currency_code, price, product.id, product.name]);
 
   const addToCart = () => {
-    if (soldOut) return;
+    if (soldOut || !bundleReady) return;
+    const bundle = bundleCheck?.ok
+      ? {
+          bundlePicks: bundleCheck.picks,
+          bundleContents: bundleCheck.snapshot.map((entry) => ({ product: entry.product, quantity: entry.quantity })),
+        }
+      : {};
     addItem(
       {
         countryItemId: item.id,
@@ -69,6 +91,7 @@ export function ProductDetail({
         currencyCode: country.currency_code,
         currencySymbol: country.currency_symbol,
         countryCode: country.code,
+        ...bundle,
       },
       quantity,
     );
@@ -182,6 +205,7 @@ export function ProductDetail({
             {product.short_description || product.description}
           </p>
         ) : null}
+        {isBundle ? <BundlePicker disabled={soldOut} onChange={setPicks} parts={bundleParts} picks={picks} /> : null}
         <div className="mt-10 flex items-center gap-5">
           <div className="flex h-[52px] items-center border-b border-hb-accent/55">
             <button
@@ -208,11 +232,15 @@ export function ProductDetail({
           </div>
           <button
             className="h-[52px] min-w-[190px] bg-hb-pdp-btn px-7 text-sm font-medium text-white transition hover:bg-hb-accent disabled:cursor-not-allowed disabled:bg-zinc-300 disabled:hover:bg-zinc-300"
-            disabled={soldOut}
+            disabled={soldOut || !bundleReady}
             onClick={addToCart}
             type="button"
           >
-            {soldOut ? "Sold out" : "Add to cart"}
+            {soldOut
+              ? "Sold out"
+              : !bundleReady && stillToChoose > 0
+                ? `Choose ${stillToChoose} more`
+                : "Add to cart"}
           </button>
         </div>
         <button

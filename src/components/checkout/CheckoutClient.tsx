@@ -5,7 +5,7 @@ import type { FormEvent, ReactNode } from "react";
 import Image from "next/image";
 import Link from "@/components/ui/IntentPrefetchLink";
 
-import { useCart } from "@/components/cart/CartProvider";
+import { lineKeyOf, useCart } from "@/components/cart/CartProvider";
 import { CardPayment } from "@/components/checkout/CardPayment";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
@@ -122,6 +122,7 @@ export function CheckoutClient({
         items.map((item) => ({
           countryItemId: item.countryItemId,
           quantity: item.quantity,
+          ...(item.bundlePicks?.length ? { bundlePicks: item.bundlePicks } : {}),
         })),
       ),
     [items],
@@ -565,7 +566,7 @@ export function CheckoutClient({
           {items.length > 0 ? (
             <div className="divide-y divide-hb-accent/10">
               {items.map((item) => (
-                <div className="flex gap-4 py-4" key={item.countryItemId}>
+                <div className="flex gap-4 py-4" key={lineKeyOf(item)}>
                   {item.imageUrl ? (
                     <Image
                       alt={item.name}
@@ -579,6 +580,16 @@ export function CheckoutClient({
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-2 text-sm font-medium">{item.name}</p>
+                    {item.bundleContents?.length ? (
+                      <ul className="mt-1 space-y-0.5 text-xs opacity-80">
+                        {item.bundleContents.map((part) => (
+                          <li key={part.product}>
+                            {part.quantity > 1 ? `${part.quantity} x ` : ""}
+                            {part.product}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
                     <p className="mt-1 text-sm text-hb-accent">
                       {lineOriginalUnitPrice(item) > item.unitPrice ? (
                         <>
@@ -594,7 +605,7 @@ export function CheckoutClient({
                       <button
                         className="h-8 w-8 border border-hb-accent/20 text-hb-accent"
                         onClick={() =>
-                          updateQuantity(item.countryItemId, item.quantity - 1)
+                          updateQuantity(lineKeyOf(item), item.quantity - 1)
                         }
                         type="button"
                       >
@@ -606,7 +617,7 @@ export function CheckoutClient({
                         className="h-8 w-8 border border-hb-accent/20 text-hb-accent disabled:opacity-40"
                         disabled={item.quantity >= MAX_LINE_QUANTITY}
                         onClick={() =>
-                          updateQuantity(item.countryItemId, item.quantity + 1)
+                          updateQuantity(lineKeyOf(item), item.quantity + 1)
                         }
                         type="button"
                       >
@@ -614,7 +625,7 @@ export function CheckoutClient({
                       </button>
                       <button
                         className="ml-auto text-xs uppercase tracking-wide text-hb-accent"
-                        onClick={() => removeItem(item.countryItemId)}
+                        onClick={() => removeItem(lineKeyOf(item))}
                         type="button"
                       >
                         Remove

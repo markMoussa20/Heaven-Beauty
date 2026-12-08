@@ -1,6 +1,7 @@
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ConfirmSubmitButton } from "@/components/admin/ConfirmDialog";
 import { ErrorMessage } from "@/components/admin/ErrorMessage";
+import { BundleEditor, type BundlePartRow } from "@/components/admin/forms/BundleEditor";
 import { ProductForm, ProductLinks } from "@/components/admin/forms/ProductForm";
 import { deleteProductImage } from "@/lib/admin/actions";
 import { getOptions, getRow, listRows, type AdminRow } from "@/lib/admin/data";
@@ -26,12 +27,15 @@ export async function generateMetadata({
 
 export default async function EditProductPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ bundle_error?: string; bundle_saved?: string }>;
 }) {
   const { id } = await params;
+  const { bundle_error: bundleError, bundle_saved: bundleSaved } = await searchParams;
   const supabase = createAdminClient();
-  const [{ data: product, error }, categories, productCategories, countryItems] =
+  const [{ data: product, error }, categories, productCategories, countryItems, bundleParts, products] =
     await Promise.all([
       getRow("products", id, "*, product_images(*), product_categories(*), country_items(*, countries(name))"),
       getOptions("categories"),
@@ -40,6 +44,13 @@ export default async function EditProductPage({
         filters: { product_id: id },
         select: "*, countries(name)",
       }),
+      // Missing table (database not migrated yet) shows an empty editor.
+      listRows("bundle_parts", {
+        filters: { bundle_product_id: id },
+        select: "*, bundle_part_options(product_id)",
+        order: "sort_order",
+      }),
+      getOptions("products"),
     ]);
 
   const selectedCategoryIds = productCategories.data.map((row) =>
@@ -57,6 +68,13 @@ export default async function EditProductPage({
             categories={categories}
             product={product as Product}
             selectedCategoryIds={selectedCategoryIds}
+          />
+          <BundleEditor
+            error={bundleError}
+            parts={bundleParts.data as unknown as BundlePartRow[]}
+            productId={id}
+            products={products}
+            saved={Boolean(bundleSaved)}
           />
           <section className="rounded-lg border border-zinc-200 bg-white p-4">
             <h2 className="text-lg font-semibold">Gallery images</h2>
