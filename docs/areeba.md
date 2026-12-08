@@ -1,7 +1,7 @@
 # Card payments (areeba)
 
-Shoppers in countries with **Card payments** switched on (admin > Countries)
-can pay by Visa or Mastercard. areeba runs on Cybersource **Unified Checkout**: the card
+Shoppers in countries where card payment is switched on in **admin > areeba
+(cards)** can pay by Visa or Mastercard. areeba runs on Cybersource **Unified Checkout**: the card
 form is areeba's own frame, so card numbers never reach our server.
 
 ## How a card order works
@@ -25,12 +25,24 @@ form is areeba's own frame, so card numbers never reach our server.
 
 ## Admin
 
-- **Countries**: each country has a **Card payments (areeba)** switch, off by
-  default. Card payment shows at checkout only when the switch is on *and* the
-  areeba keys are set on the server. The table shows On, Off, or **On (no
-  keys)** when the switch is on but the server has no keys. Switching a country
-  off hides the option for new orders; a payment already in progress still
-  completes.
+- **areeba (cards)** (`/admin/areeba`), set up per country like Wakilni:
+  - **Offer card payment** switch. Checkout shows "Pay by card" only when it
+    is on and all three keys are saved. A payment already in progress still
+    completes if it is switched off.
+  - **Environment**: Test (`apitest.cybersource.com`, no real money) or Live
+    (`api.cybersource.com`).
+  - **Merchant ID**, **Key ID** and **Secret key** from areeba's email. The
+    secret goes into Supabase Vault and is never shown again; leave it blank to
+    keep the saved one.
+  - **Test connection** asks areeba for a card form session worth 1.00 USD,
+    exactly as checkout does. Nothing is charged.
+- **Payment log** (`/admin/payments`): every call to areeba and every step of
+  each card payment, filterable by result, step, test/live and date. Each row
+  opens to show the request we sent and areeba's answer: HTTP status, timing,
+  the session (amount, allowed cards, charge type), the signed result, the full
+  Transaction Search record and the final verdict. Card numbers and 3-D Secure
+  values are never stored; areeba's own first 6 and last 4 digits are kept.
+  Each order's page shows its own log under **Payment log**.
 - **Orders** has a Payment column and filter: Cash on delivery, Paid by card,
   Card - not paid, Card payment failed.
 - A card order that is not paid shows **Not paid - do not ship**, and the
@@ -44,31 +56,28 @@ confirms it, the order stays **Card - not paid** although the card was charged.
 Check such orders in the areeba merchant portal (search by order number)
 before cancelling them.
 
-## Environment variables
+## Keys
 
-| Variable | Value |
-| --- | --- |
-| `AREEBA_API_HOST` | `apitest.cybersource.com` (test) or `api.cybersource.com` (live) |
-| `AREEBA_MERCHANT_ID` | Merchant ID from areeba |
-| `AREEBA_KEY_ID` | Shared secret key ID |
-| `AREEBA_SECRET_KEY` | Shared secret (base64) |
-
-All are server-only; never prefix them with `NEXT_PUBLIC_`. Without them the
-card option is not shown in any country, whatever the admin switches say. Keep test keys in Preview only, never
-Production.
+No environment variables: everything is in admin > areeba (cards), stored in
+the database (`areeba_country_settings`) with the secret in Supabase Vault.
+Only the server can read it (`get_areeba_country_config`, service role).
+Staging holds areeba's **test** keys for Lebanon; live keys go only into the
+live admin, with Environment set to Live.
 
 ## Going live
 
 1. ~~Run `supabase/migrations/202612080001_card_payments.sql` on the live
    database.~~ Done on 2026-12-08. It also removed live's old
    `orders_payment_method_cod` check, which allowed cash orders only.
-2. Run `supabase/migrations/202612080002_country_card_payments.sql` on the
-   live database **before** deploying this code: the admin country form saves
-   the new switch, so saving a country fails until the column exists.
-3. Get live keys from areeba and set the variables above in Vercel Production,
-   with `AREEBA_API_HOST=api.cybersource.com`, then deploy.
-4. In admin > Countries, edit Lebanon, tick **Card payments (areeba)**, save.
-5. Place one small real order and refund it from the areeba portal.
+2. Run `supabase/migrations/202612080002_areeba_settings_and_payment_log.sql`
+   on the live database **before** deploying this code. Without it card payment
+   simply stays off, but the admin areeba and Payment log pages show an error.
+3. Deploy.
+4. Get live keys from areeba. In the live admin, open **areeba (cards) >
+   Lebanon**, choose **Live**, enter the three keys, save, then **Test
+   connection**.
+5. Switch **Offer card payment** on and save.
+6. Place one small real order and refund it from the areeba portal.
 
 ## Testing locally
 

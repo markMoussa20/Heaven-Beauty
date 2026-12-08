@@ -1,6 +1,7 @@
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ErrorMessage } from "@/components/admin/ErrorMessage";
 import { LocalDateTime } from "@/components/admin/LocalDateTime";
+import { PaymentAttemptLog } from "@/components/admin/PaymentAttemptLog";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { retryWakilniOrder, updateOrderStatus } from "@/lib/admin/actions";
 import { getRow, listRows, type AdminRow } from "@/lib/admin/data";
@@ -11,7 +12,7 @@ import {
   orderStatusTone,
 } from "@/lib/orders/statuses";
 import { isUnpaidCardOrder, orderPaymentLabel } from "@/lib/orders/payment";
-import type { Order, OrderItem } from "@/types/database";
+import type { Order, OrderItem, PaymentAttempt } from "@/types/database";
 import type { Metadata } from "next";
 
 export async function generateMetadata({
@@ -37,12 +38,14 @@ export default async function AdminOrderDetailPage({
 }) {
   const { id } = await params;
   const { error: statusError, saved } = await searchParams;
-  const [{ data: order, error }, items] = await Promise.all([
+  const [{ data: order, error }, items, attemptsResult] = await Promise.all([
     getRow("orders", id, "*, countries(name,currency_code,currency_symbol), customers(*)"),
     listRows("order_items", {
       select: "*, products(name), country_items(products(name))",
       filters: { order_id: id },
     }),
+    // Missing table (database not migrated yet) just shows an empty log.
+    listRows("payment_attempts", { filters: { order_id: id }, order: "created_at", ascending: false }),
   ]);
   const typedOrder = order as (Order & { countries?: AdminRow; customers?: AdminRow }) | null;
   const orderItems = items.data as (OrderItem & { products?: AdminRow; country_items?: AdminRow })[];
@@ -107,6 +110,17 @@ export default async function AdminOrderDetailPage({
             </div>
           </section>
           <PaymentSection order={typedOrder} />
+          {attemptsResult.data.length > 0 ? (
+            <section className="rounded-lg border border-zinc-200 bg-white p-4">
+              <h2 className="text-lg font-semibold">Payment log</h2>
+              <p className="mt-1 text-sm text-zinc-500">
+                Every step of this order&apos;s card payment with areeba, newest first. Open a row for the full details.
+              </p>
+              <div className="mt-3">
+                <PaymentAttemptLog attempts={attemptsResult.data as unknown as PaymentAttempt[]} />
+              </div>
+            </section>
+          ) : null}
           <section className="rounded-lg border border-zinc-200 bg-white p-4">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>

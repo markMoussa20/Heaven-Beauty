@@ -99,7 +99,6 @@ See [areeba.md](areeba.md) for how card payments work and the test cards.
 
 ## areeba test keys
 
-`.env.development.local` also holds the areeba **test** outlet keys
-(`AREEBA_*`, host `apitest.cybersource.com`). They are server-only: never add a
-`NEXT_PUBLIC_` prefix. For a Vercel preview, add the same values to the
-**Preview** environment only, never Production.
+Staging's **admin > areeba (cards)** holds areeba's **test** keys for Lebanon
+(Environment: Test), with card payment switched on. The `AREEBA_*` lines left
+in `.env.development.local` are no longer read by the app.

@@ -522,11 +522,6 @@ export async function saveCountry(id: string | null, _: AdminActionState, formDa
     }
     payload.free_delivery_threshold = threshold;
   }
-  // Same rule for the card payments switch. An unticked checkbox sends nothing,
-  // so the form adds a marker field to say the switch was on screen.
-  if (formData.has("card_payments_enabled_shown")) {
-    payload.card_payments_enabled = formData.get("card_payments_enabled") === "on";
-  }
   return upsertRecord({ table: "countries", id, payload, path: "/admin/countries" });
 }
 

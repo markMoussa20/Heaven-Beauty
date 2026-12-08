@@ -6,6 +6,7 @@ import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import {
   confirmCardPayment,
   payOnDeliveryInstead,
+  reportCardFormError,
   startCardPayment,
   type CardPaymentResult,
 } from "@/lib/checkout/card-actions";
@@ -97,6 +98,21 @@ export function CardPayment({
     } catch (error) {
       console.error("Card payment form error", error);
       const reason = (error as { reason?: string; message?: string })?.reason ?? (error as Error)?.message;
+      // Into the admin payment log; areeba's error objects hold codes and messages only.
+      let details: unknown = { error: String(error) };
+      if (error && typeof error === "object") {
+        try {
+          const own = Object.fromEntries(
+            Object.getOwnPropertyNames(error)
+              .filter((key) => key !== "stack")
+              .map((key) => [key, (error as Record<string, unknown>)[key]]),
+          );
+          details = JSON.parse(JSON.stringify(own));
+        } catch {
+          // Keep the plain string version.
+        }
+      }
+      void reportCardFormError(orderId, String(reason ?? "unknown"), details).catch(() => undefined);
       setPhase({
         kind: "error",
         declined: /DECLINE|REJECT|AUTH/i.test(String(reason ?? "")),

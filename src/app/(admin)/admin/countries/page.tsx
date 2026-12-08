@@ -7,7 +7,6 @@ import { StatusBadge } from "@/components/admin/StatusBadge";
 import { saveCountry } from "@/lib/admin/actions";
 import { listRows } from "@/lib/admin/data";
 import { parseFreeDeliveryThreshold } from "@/lib/checkout/delivery";
-import { areebaKeysConfigured } from "@/lib/payments/areeba/config";
 import type { Country } from "@/types/database";
 
 export const metadata = { title: "Countries" };
@@ -15,7 +14,6 @@ export const metadata = { title: "Countries" };
 export default async function AdminCountriesPage() {
   const { data, error } = await listRows("countries", { order: "name" });
   const countries = data as Country[];
-  const cardKeysConfigured = areebaKeysConfigured();
 
   return (
     <div className="space-y-6">
@@ -23,7 +21,7 @@ export default async function AdminCountriesPage() {
         title="Countries"
         description="Countries are deactivated instead of deleted because products and orders depend on them."
       />
-      <CountryForm cardKeysConfigured={cardKeysConfigured} />
+      <CountryForm />
       <ErrorMessage message={error} />
       <AdminTable
         columns={[
@@ -44,18 +42,6 @@ export default async function AdminCountriesPage() {
               const threshold = parseFreeDeliveryThreshold(row.free_delivery_threshold);
               return threshold === null ? fee : `${fee} · Free from ${threshold}`;
             },
-          },
-          {
-            key: "card",
-            header: "Card payments",
-            render: (row) =>
-              row.card_payments_enabled ? (
-                <StatusBadge tone={cardKeysConfigured ? "green" : "yellow"}>
-                  {cardKeysConfigured ? "On" : "On (no keys)"}
-                </StatusBadge>
-              ) : (
-                <StatusBadge tone="neutral">Off</StatusBadge>
-              ),
           },
           {
             key: "active",
@@ -104,7 +90,7 @@ export default async function AdminCountriesPage() {
           <details className="rounded-lg border border-zinc-200 bg-white p-4" key={country.id}>
             <summary className="cursor-pointer font-medium">Edit {country.name}</summary>
             <div className="mt-4">
-              <CountryForm cardKeysConfigured={cardKeysConfigured} country={country} />
+              <CountryForm country={country} />
             </div>
           </details>
         ))}

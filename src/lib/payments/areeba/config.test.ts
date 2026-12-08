@@ -1,39 +1,18 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 
-import { isCardPaymentEnabled } from "./config";
+import { isReadyForCheckout } from "./config";
 
-const KEYS = {
-  AREEBA_API_HOST: "apitest.cybersource.com",
-  AREEBA_MERCHANT_ID: "merchant",
-  AREEBA_KEY_ID: "key-id",
-  AREEBA_SECRET_KEY: "c2VjcmV0",
-};
+describe("isReadyForCheckout", () => {
+  const complete = { enabled: true, merchant_id: "merchant", key_id: "key", secret_key_secret_id: "vault-id" };
 
-function withKeys() {
-  for (const [name, value] of Object.entries(KEYS)) vi.stubEnv(name, value);
-}
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
-
-describe("isCardPaymentEnabled", () => {
-  it("needs both the country switch and the server keys", () => {
-    withKeys();
-    expect(isCardPaymentEnabled({ card_payments_enabled: true })).toBe(true);
-    expect(isCardPaymentEnabled({ card_payments_enabled: false })).toBe(false);
-  });
-
-  it("stays off without keys, even when the switch is on", () => {
-    for (const name of Object.keys(KEYS)) vi.stubEnv(name, "");
-    expect(isCardPaymentEnabled({ card_payments_enabled: true })).toBe(false);
-  });
-
-  it("treats a country without the switch (database not migrated) as off", () => {
-    withKeys();
-    expect(isCardPaymentEnabled({})).toBe(false);
-    expect(isCardPaymentEnabled(null)).toBe(false);
+  it("needs the switch on and all three keys saved", () => {
+    expect(isReadyForCheckout(complete)).toBe(true);
+    expect(isReadyForCheckout({ ...complete, enabled: false })).toBe(false);
+    expect(isReadyForCheckout({ ...complete, merchant_id: " " })).toBe(false);
+    expect(isReadyForCheckout({ ...complete, key_id: null })).toBe(false);
+    expect(isReadyForCheckout({ ...complete, secret_key_secret_id: null })).toBe(false);
   });
 });

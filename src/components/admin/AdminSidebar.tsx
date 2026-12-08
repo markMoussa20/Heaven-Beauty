@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   Boxes,
+  CreditCard,
   ChartNoAxesCombined,
   FolderTree,
   Globe2,
@@ -12,6 +13,7 @@ import {
   Package,
   Percent,
   ReceiptText,
+  ScrollText,
   ShieldCheck,
   Truck,
   Unplug,
@@ -29,7 +31,9 @@ const items = [
   { href: "/admin/discounts", label: "Discounts", icon: Percent },
   { href: "/admin/shipping", label: "Shipping", icon: Truck },
   { href: "/admin/wakilni", label: "Wakilni", icon: Unplug },
+  { href: "/admin/areeba", label: "areeba (cards)", icon: CreditCard },
   { href: "/admin/orders", label: "Orders", icon: ReceiptText },
+  { href: "/admin/payments", label: "Payment log", icon: ScrollText },
   { href: "/admin/notifications", label: "Notifications", icon: MessageSquareText },
   { href: "/admin/customers", label: "Customers", icon: Users },
   { href: "/admin/admin-users", label: "Admin Users", icon: ShieldCheck },

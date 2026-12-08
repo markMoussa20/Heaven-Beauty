@@ -73,14 +73,7 @@ export async function submitCheckout(
   }
 
   if (parsed.data.paymentMethod === "CARD") {
-    // select("*") rather than naming the switch, so a database without
-    // migration 202612080002 reads as "off" instead of failing the query.
-    const { data: country } = await supabase
-      .from("countries")
-      .select("*")
-      .eq("id", parsed.data.countryId)
-      .maybeSingle();
-    if (!isCardPaymentEnabled(country as { card_payments_enabled?: boolean | null } | null)) {
+    if (!(await isCardPaymentEnabled(parsed.data.countryId))) {
       return { ok: false, error: "Card payment is not available for this country. Please choose cash on delivery." };
     }
   }

@@ -5,14 +5,7 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import { saveCountry } from "@/lib/admin/actions";
 import type { Country } from "@/types/database";
 
-export function CountryForm({
-  country,
-  cardKeysConfigured = false,
-}: {
-  country?: Partial<Country>;
-  /** Whether the areeba keys are set on this server; the switch does nothing without them. */
-  cardKeysConfigured?: boolean;
-}) {
+export function CountryForm({ country }: { country?: Partial<Country> }) {
   const action = saveCountry.bind(null, country?.id ?? null);
 
   return (
@@ -70,22 +63,6 @@ export function CountryForm({
         <InlineCheckbox defaultChecked={country?.is_active ?? true} label="Active" name="is_active" />
         <InlineCheckbox defaultChecked={country?.use_shipping_zones ?? false} label="Use shipping zones" name="use_shipping_zones" />
         <InlineCheckbox defaultChecked={country?.price_conversion_enabled ?? false} label="Price conversion enabled" name="price_conversion_enabled" />
-      </div>
-      <div className="rounded-md border border-zinc-200 p-3 md:col-span-2">
-        <input name="card_payments_enabled_shown" type="hidden" value="1" />
-        <InlineCheckbox
-          defaultChecked={country?.card_payments_enabled ?? false}
-          label="Card payments (areeba)"
-          name="card_payments_enabled"
-        />
-        <p className="mt-1 text-xs text-zinc-500">
-          Lets shoppers in this country pay by Visa or Mastercard at checkout, next to cash on delivery.
-        </p>
-        {cardKeysConfigured ? null : (
-          <p className="mt-1 text-xs font-medium text-amber-700">
-            The areeba keys are not set on this server, so card payment stays off until they are added.
-          </p>
-        )}
       </div>
       <div className="md:col-span-2">
         <SubmitButton className="rounded-md bg-zinc-950 px-4 py-2 text-sm font-semibold text-white">

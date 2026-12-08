@@ -39,9 +39,10 @@ export default async function CheckoutPage() {
     );
   }
 
-  const [shippingZones, itemPrices] = await Promise.all([
+  const [shippingZones, itemPrices, cardPaymentEnabled] = await Promise.all([
     country.use_shipping_zones ? getShippingZones(country.id) : Promise.resolve([] as ShippingZone[]),
     getCountryItemPrices(country.id),
+    isCardPaymentEnabled(country.id),
   ]);
   const prices: Record<string, CartPrice> = Object.fromEntries(
     [...itemPrices].map(([countryItemId, pricing]) => [
@@ -52,7 +53,7 @@ export default async function CheckoutPage() {
 
   return (
     <CheckoutClient
-      cardPaymentEnabled={isCardPaymentEnabled(country)}
+      cardPaymentEnabled={cardPaymentEnabled}
       country={country}
       idempotencyKey={randomUUID()}
       prices={prices}

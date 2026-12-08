@@ -203,8 +203,6 @@ export type Country = {
   price_conversion_base_currency?: string | null;
   /** IANA timezone used for country-local schedules (promo banners). */
   timezone?: string | null;
-  /** Offer areeba card payment here (also needs the AREEBA_* server keys). */
-  card_payments_enabled?: boolean | null;
   created_at?: string | null;
   updated_at?: string | null;
 };
@@ -459,6 +457,41 @@ export type WakilniCountrySettings = {
   last_tested_at?: string | null;
   created_at?: string | null;
   updated_at?: string | null;
+};
+
+export type AreebaCountrySettings = {
+  id: string;
+  country_id: string;
+  enabled: boolean;
+  environment: "test" | "live";
+  merchant_id?: string | null;
+  key_id?: string | null;
+  secret_key_secret_id?: string | null;
+  last_test_status?: string | null;
+  last_test_message?: string | null;
+  last_tested_at?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+};
+
+export type PaymentAttempt = {
+  id: string;
+  created_at: string;
+  order_id?: string | null;
+  order_number?: string | null;
+  country_code?: string | null;
+  provider: string;
+  environment?: string | null;
+  event: string;
+  outcome: "ok" | "declined" | "error" | "info";
+  http_status?: number | null;
+  duration_ms?: number | null;
+  transaction_id?: string | null;
+  amount?: number | string | null;
+  currency?: string | null;
+  message?: string | null;
+  request?: unknown;
+  response?: unknown;
 };
 
 export type OrderItem = {
