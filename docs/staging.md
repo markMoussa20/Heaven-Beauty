@@ -72,6 +72,10 @@ tested. To rebuild staging from scratch, regenerate the full schema with
 
 ## Admin login on staging
 
+A staging-only admin exists: `staging-admin@heavenbeauty.test`, created on
+2026-12-08. Its password is in `.env.development.local` (`STAGING_ADMIN_PASSWORD`,
+gitignored). To add another admin:
+
 In the staging dashboard, go to **Authentication > Users > Add user** and
 create a user. Then run this in the staging SQL Editor:
 
