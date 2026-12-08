@@ -13,6 +13,7 @@ import {
   getPrimaryProductImagePath,
   getProductImageUrl,
 } from "@/lib/storage/product-images";
+import { isSoldOut } from "@/lib/stock";
 import type { CountryItemWithProduct } from "@/types/database";
 import { ProductCardDecoration, type CardDecoration } from "@/theme/christmas/SantaArt";
 
@@ -44,8 +45,10 @@ export function ProductCard({
   );
   const productHref = product.slug ? `/product/${encodeURIComponent(product.slug)}` : null;
   const isDialog = variant === "dialog";
+  const soldOut = isSoldOut(item);
 
   const handleAddToCart = () => {
+    if (soldOut) return;
     addItem({
       countryItemId: item.id,
       productId: product.id,
@@ -89,10 +92,17 @@ export function ProductCard({
       <div className="bg-white">
         <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-white">
           {productHref ? <Link aria-label={`View ${product.name}`} className="absolute inset-0 z-[1]" href={productHref} /> : null}
+          {soldOut ? (
+            <span className="pointer-events-none absolute left-3 top-3 z-[2] rounded-[3px] bg-hb-accent px-2 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-white sm:text-xs">
+              Sold out
+            </span>
+          ) : null}
           {imageUrl ? (
             <Image
               alt={product.name}
-              className="object-cover transition duration-700 group-hover:scale-105"
+              className={`object-cover transition duration-700 group-hover:scale-105 ${
+                soldOut ? "opacity-60" : ""
+              }`}
               fill
               sizes={isDialog ? "220px" : "(min-width: 1024px) 33vw, 50vw"}
               src={imageUrl}
@@ -176,15 +186,16 @@ export function ProductCard({
         </div>
       </div>
       <button
-        className={`w-full rounded-[3px] bg-hb-btn px-5 font-normal text-white transition duration-300 hover:bg-hb-btn-hover ${
+        className={`w-full rounded-[3px] bg-hb-btn px-5 font-normal text-white transition duration-300 hover:bg-hb-btn-hover disabled:cursor-not-allowed disabled:bg-zinc-300 disabled:hover:bg-zinc-300 ${
           isDialog
             ? "min-h-12 py-3 text-base"
             : "min-h-12 py-3 text-sm sm:min-h-14 sm:py-4 sm:text-base"
         }`}
+        disabled={soldOut}
         onClick={handleAddToCart}
         type="button"
       >
-        {justAdded ? "Added" : "Add to cart"}
+        {soldOut ? "Sold out" : justAdded ? "Added" : "Add to cart"}
       </button>
     </article>
   );

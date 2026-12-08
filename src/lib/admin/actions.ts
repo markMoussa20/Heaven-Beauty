@@ -427,8 +427,6 @@ export async function deleteProduct(id: string) {
   revalidatePath("/admin/products");
 }
 
-const numberOptional = z.union([z.number(), z.null()]);
-
 function text(formData: FormData, key: string) {
   const value = formData.get(key);
   return value === null || value === "" ? null : String(value);
@@ -564,21 +562,20 @@ export async function saveCountryItem(id: string | null, _: AdminActionState, fo
     country_id: z.string().min(1),
     product_id: z.string().min(1),
     price: z.number().min(0),
-    stock_quantity: numberOptional.refine((value) => value === null || value >= 0),
   });
   const payload = payloadFrom(formData, [
     "country_id",
     "product_id",
     "country_sku",
     "price",
-    "stock_quantity",
+    "is_out_of_stock",
     "is_visible",
     "is_featured",
     "show_in_home_shop_popup",
     "sort_order",
   ]);
   const parsed = schema.safeParse(payload);
-  if (!parsed.success) return { ok: false as const, message: "Check the country, product, price, and stock values.", fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  if (!parsed.success) return { ok: false as const, message: "Check the country, product, and price values.", fieldErrors: z.flattenError(parsed.error).fieldErrors };
   const requestedReturnPath = String(formData.get("return_to") ?? "");
   const countryItemsPath = "/admin/country-items";
   const returnPath =

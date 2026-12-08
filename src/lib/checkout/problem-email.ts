@@ -49,6 +49,11 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 const ORDER_PROBLEMS: Record<string, { label: string; explanation: string; step: NextStep }> = {
+  OUT_OF_STOCK: {
+    label: "Out of stock",
+    explanation: "A product in the cart is marked out of stock in the admin, so the order was refused.",
+    step: "stock",
+  },
   INSUFFICIENT_STOCK: {
     label: "Stock",
     explanation: "A product in the cart does not have enough stock for the quantity requested.",

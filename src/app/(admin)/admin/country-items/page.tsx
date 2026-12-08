@@ -7,6 +7,7 @@ import { CountryItemForm } from "@/components/admin/forms/CountryItemForm";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { deleteRow } from "@/lib/admin/actions";
 import { getOptions, listRows, type AdminRow } from "@/lib/admin/data";
+import { isSoldOut } from "@/lib/stock";
 import { getCountryItemPrices } from "@/lib/discounts/storefront";
 import { formatPrice, getItemPricing, resolveItemPrice } from "@/lib/pricing";
 import type { CountryItem, ItemPricing } from "@/types/database";
@@ -254,6 +255,7 @@ function CountryItemCard({
               {item.show_in_home_shop_popup ? (
                 <StatusBadge tone="blue">Homepage popup</StatusBadge>
               ) : null}
+              {isSoldOut(item) ? <StatusBadge tone="red">Out of stock</StatusBadge> : null}
             </div>
             <p className="mt-1 text-sm text-zinc-500">
               {countryName}
@@ -267,14 +269,7 @@ function CountryItemCard({
           <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
             <Metric label="Current price" value={price} />
             <Metric label="Price now" value={priceNow} />
-            <Metric
-              label="Stock"
-              value={
-                item.stock_quantity === null || item.stock_quantity === undefined
-                  ? "Not tracked"
-                  : String(item.stock_quantity)
-              }
-            />
+            <Metric label="Stock" value={isSoldOut(item) ? "Out of stock" : "In stock"} />
             <Metric label="Sort" value={String(item.sort_order ?? "-")} />
           </div>
 
