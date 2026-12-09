@@ -113,7 +113,7 @@ export function Header() {
             {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-7 w-7" />}
           </button>
         </div>
-        <nav className="hidden items-center gap-7 text-sm font-medium text-white md:flex">
+        <nav className="hidden items-center gap-4 whitespace-nowrap text-sm font-medium text-white md:flex lg:gap-7">
           {links.map((link) => (
             <Link
               className="transition hover:opacity-70"
@@ -131,7 +131,7 @@ export function Header() {
         >
           <Image
             alt="Heaven Beauty"
-            className="hb-logo site-header-logo-desktop hidden h-auto w-[209px] object-contain md:block"
+            className="hb-logo site-header-logo-desktop hidden h-auto w-[180px] object-contain md:block lg:w-[209px]"
             height={155}
             priority
             src="/images/heaven-beauty-logo-desktop.png"
@@ -149,14 +149,14 @@ export function Header() {
             width={575}
           />
         </Link>
-        <div className="flex items-center justify-end gap-2 md:gap-3">
-          <div className="hidden sm:block">
+        <div className="flex items-center justify-end gap-2 lg:gap-3">
+          <div className="hidden md:block">
             <CountrySelector />
           </div>
           <button
             aria-label="Search products"
             aria-expanded={isSearchOpen}
-            className="grid h-11 w-11 place-items-center text-hb-accent md:text-white"
+            className="grid h-11 w-11 place-items-center text-hb-accent md:w-10 md:text-white lg:w-11"
             onClick={() => setIsSearchOpen(true)}
             type="button"
           >
@@ -164,7 +164,7 @@ export function Header() {
           </button>
           <button
             aria-label={`Open cart with ${count} items`}
-            className="relative grid h-11 w-11 place-items-center text-hb-accent md:hidden"
+            className="relative grid h-11 w-11 place-items-center text-hb-accent md:w-10 md:text-white lg:hidden"
             onClick={openCart}
             type="button"
           >
@@ -174,7 +174,7 @@ export function Header() {
             </span>
           </button>
           <button
-            className="hidden h-9 border border-white/40 bg-transparent px-3 text-xs font-medium uppercase tracking-wide text-white transition hover:border-white sm:inline-flex sm:items-center"
+            className="hidden h-9 border border-white/40 bg-transparent px-3 text-xs font-medium uppercase tracking-wide text-white whitespace-nowrap transition hover:border-white lg:inline-flex lg:items-center"
             onClick={openCart}
             type="button"
           >
