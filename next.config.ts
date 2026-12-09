@@ -21,11 +21,15 @@ if (!supabaseImageHostname) {
 // The TikTok pixel id is public (it ships in the browser snippet). Production
 // builds fall back to the Heaven Beauty pixel so tracking does not hinge on a
 // dashboard env var; local and preview builds stay untracked unless
-// NEXT_PUBLIC_TIKTOK_PIXEL_ID is set explicitly.
+// NEXT_PUBLIC_TIKTOK_PIXEL_ID is set explicitly. Set it to "off" to turn the
+// pixel off in a production build too, e.g. on the staging Vercel project.
 const PRODUCTION_TIKTOK_PIXEL_ID = "DC00SEBC77U1013HCI20";
+const configuredTiktokPixelId = process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID?.trim();
 const tiktokPixelId =
-  process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID?.trim() ||
-  (process.env.VERCEL_ENV === "production" ? PRODUCTION_TIKTOK_PIXEL_ID : "");
+  configuredTiktokPixelId?.toLowerCase() === "off"
+    ? ""
+    : configuredTiktokPixelId ||
+      (process.env.VERCEL_ENV === "production" ? PRODUCTION_TIKTOK_PIXEL_ID : "");
 
 const nextConfig: NextConfig = {
   env: {
