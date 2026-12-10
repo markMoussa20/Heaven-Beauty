@@ -43,7 +43,7 @@ const items = [
 
 export function AdminSidebar() {
   return (
-    <aside className="hidden w-64 border-r border-zinc-200 bg-zinc-950 text-white lg:block">
+    <aside className="hidden w-64 shrink-0 border-r border-zinc-200 bg-zinc-950 text-white lg:sticky lg:top-0 lg:block lg:h-screen lg:self-start lg:overflow-y-auto">
       <div className="p-5">
         <p className="text-lg font-semibold">Heaven Beauty</p>
         <p className="text-xs uppercase tracking-wide text-zinc-400">Admin</p>
