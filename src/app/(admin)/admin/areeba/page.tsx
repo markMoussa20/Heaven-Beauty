@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2, CreditCard, Globe2, ScrollText, ShieldCheck } from "lucide-react";
+import { CheckCircle2, CreditCard, Globe2, ScrollText } from "lucide-react";
 
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ErrorMessage } from "@/components/admin/ErrorMessage";
@@ -28,10 +28,7 @@ export default async function AdminAreebaPage() {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <AdminPageHeader
-          title="areeba card payments"
-          description="Visa and Mastercard through areeba (Cybersource Unified Checkout), set up per country."
-        />
+        <AdminPageHeader title="areeba card payments" />
         <Link
           className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-700 shadow-sm transition hover:border-zinc-400 hover:text-zinc-950"
           href="/admin/payments"
@@ -48,7 +45,7 @@ export default async function AdminAreebaPage() {
         }
       />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2">
         <OverviewCard
           detail={taking.length ? taking.map((country) => country.name).join(", ") : "No country offers card payment"}
           icon={<CreditCard className="size-5" />}
@@ -60,12 +57,6 @@ export default async function AdminAreebaPage() {
           icon={<CheckCircle2 className="size-5" />}
           label="Connections tested"
           value={`${tested.length}`}
-        />
-        <OverviewCard
-          detail="The secret key is encrypted and never shown again"
-          icon={<ShieldCheck className="size-5" />}
-          label="Key storage"
-          value="Supabase Vault"
         />
       </div>
 

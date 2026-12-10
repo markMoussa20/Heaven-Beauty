@@ -42,10 +42,7 @@ export default async function AdminPaymentLogPage({
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <AdminPageHeader
-          title="Payment log"
-          description="Every call to areeba and every step of each card payment, newest first (latest 200). Open a row to see what was sent and what areeba answered."
-        />
+        <AdminPageHeader title="Payment log" />
         <Link
           className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-700 shadow-sm transition hover:border-zinc-400 hover:text-zinc-950"
           href="/admin/areeba"

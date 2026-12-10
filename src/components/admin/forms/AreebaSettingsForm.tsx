@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   ChevronDown,
   CircleOff,
-  KeyRound,
   LockKeyhole,
   PlugZap,
   Server,
@@ -91,10 +90,9 @@ export function AreebaSettingsForm({
                     ? "Connection test failed"
                     : "Connection has not been verified"}
               </p>
-              <p className="mt-0.5 text-sm text-zinc-500">
-                {settings?.last_test_message ??
-                  "Save the keys, then run a connection test. The test creates a card form session only; nothing is charged."}
-              </p>
+              {settings?.last_test_message ? (
+                <p className="mt-0.5 text-sm text-zinc-500">{settings.last_test_message}</p>
+              ) : null}
             </div>
           </div>
           {settings ? (
@@ -117,15 +115,7 @@ export function AreebaSettingsForm({
 
           <section className="rounded-xl border border-zinc-200 bg-white p-5">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h4 className="text-sm font-semibold text-zinc-950">
-                  Offer card payment in {country.name}
-                </h4>
-                <p className="mt-1 text-sm text-zinc-500">
-                  When on, checkout shows &quot;Pay by card&quot; next to cash on delivery. A payment already
-                  in progress still completes if you switch this off.
-                </p>
-              </div>
+              <h4 className="text-sm font-semibold text-zinc-950">Offer card payment in {country.name}</h4>
               <label className="inline-flex cursor-pointer items-center gap-3">
                 <span className="text-sm font-medium text-zinc-700">{isEnabled ? "On" : "Off"}</span>
                 <span className="relative inline-flex">
@@ -138,35 +128,17 @@ export function AreebaSettingsForm({
           </section>
 
           <section className="rounded-xl border border-zinc-200 bg-white p-5">
-            <SectionHeading
-              description="Test uses areeba's sandbox (apitest.cybersource.com): no real money moves. Live charges real cards."
-              icon={<Server className="size-4" />}
-              title="Environment"
-            />
+            <SectionHeading icon={<Server className="size-4" />} title="Environment" />
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <EnvironmentOption
-                checked={!isLive}
-                description="apitest.cybersource.com, with areeba's test keys and test cards."
-                label="Test"
-                value="test"
-              />
-              <EnvironmentOption
-                checked={isLive}
-                description="api.cybersource.com, with the live keys areeba issues for the outlet."
-                label="Live"
-                value="live"
-              />
+              <EnvironmentOption checked={!isLive} label="Test" value="test" />
+              <EnvironmentOption checked={isLive} label="Live" value="live" />
             </div>
           </section>
 
           <section className="rounded-xl border border-zinc-200 bg-white p-5">
-            <SectionHeading
-              description="From areeba's onboarding email. The secret key is stored in Supabase Vault and never shown again."
-              icon={<LockKeyhole className="size-4" />}
-              title="Keys"
-            />
+            <SectionHeading icon={<LockKeyhole className="size-4" />} title="Keys" />
             <div className="mt-5 grid gap-4 lg:grid-cols-3">
-              <Field badge={settings?.merchant_id ? "Saved" : "Required"} hint={`"ID" in areeba's email.`} label="Merchant ID">
+              <Field badge={settings?.merchant_id ? "Saved" : "Required"} label="Merchant ID">
                 <input
                   autoComplete="off"
                   className={field}
@@ -175,7 +147,7 @@ export function AreebaSettingsForm({
                   placeholder="e.g. tlb1475010101"
                 />
               </Field>
-              <Field badge={settings?.key_id ? "Saved" : "Required"} hint={`"Key" in areeba's email.`} label="Key ID">
+              <Field badge={settings?.key_id ? "Saved" : "Required"} label="Key ID">
                 <input
                   autoComplete="off"
                   className={field}
@@ -184,7 +156,7 @@ export function AreebaSettingsForm({
                   placeholder="e.g. 3f2a…"
                 />
               </Field>
-              <Field badge={hasSecret ? "Saved" : "Required"} hint={`"Secret KEY" in areeba's email.`} label="Secret key">
+              <Field badge={hasSecret ? "Saved" : "Required"} label="Secret key">
                 <input
                   autoComplete="new-password"
                   className={field}
@@ -194,15 +166,9 @@ export function AreebaSettingsForm({
                 />
               </Field>
             </div>
-            <div className="mt-4 flex items-center gap-2 rounded-lg bg-zinc-50 px-3 py-2.5 text-xs text-zinc-500">
-              <KeyRound className="size-4 shrink-0" />
-              Leave the secret key blank to keep the saved one. Changing any key or the environment clears the last
-              connection test.
-            </div>
           </section>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-5">
-            <p className="text-xs text-zinc-500">Saving does not test the connection.</p>
+          <div className="flex justify-end border-t border-zinc-200 pt-5">
             <button
               className="inline-flex items-center gap-2 rounded-lg bg-zinc-950 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-zinc-800"
               type="submit"
@@ -217,24 +183,11 @@ export function AreebaSettingsForm({
   );
 }
 
-function EnvironmentOption({
-  checked,
-  description,
-  label,
-  value,
-}: {
-  checked: boolean;
-  description: string;
-  label: string;
-  value: "test" | "live";
-}) {
+function EnvironmentOption({ checked, label, value }: { checked: boolean; label: string; value: "test" | "live" }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-zinc-200 p-3.5 text-sm has-[:checked]:border-zinc-950 has-[:checked]:bg-zinc-50">
-      <input className="mt-0.5 size-4 accent-zinc-950" defaultChecked={checked} name="environment" type="radio" value={value} />
-      <span>
-        <span className="block font-semibold text-zinc-900">{label}</span>
-        <span className="mt-0.5 block text-xs text-zinc-500">{description}</span>
-      </span>
+    <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-zinc-200 p-3.5 text-sm has-[:checked]:border-zinc-950 has-[:checked]:bg-zinc-50">
+      <input className="size-4 accent-zinc-950" defaultChecked={checked} name="environment" type="radio" value={value} />
+      <span className="font-semibold text-zinc-900">{label}</span>
     </label>
   );
 }
@@ -260,19 +213,16 @@ function Badge({ text, tone }: { text: string; tone: "neutral" | "success" | "wa
   return <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${className}`}>{text}</span>;
 }
 
-function SectionHeading({ description, icon, title }: { description: string; icon: ReactNode; title: string }) {
+function SectionHeading({ icon, title }: { icon: ReactNode; title: string }) {
   return (
-    <div className="flex items-start gap-3">
+    <div className="flex items-center gap-3">
       <div className="rounded-lg bg-zinc-100 p-2 text-zinc-700">{icon}</div>
-      <div>
-        <h4 className="text-sm font-semibold text-zinc-950">{title}</h4>
-        <p className="mt-0.5 text-sm leading-5 text-zinc-500">{description}</p>
-      </div>
+      <h4 className="text-sm font-semibold text-zinc-950">{title}</h4>
     </div>
   );
 }
 
-function Field({ badge, children, hint, label }: { badge?: string; children: ReactNode; hint?: string; label: string }) {
+function Field({ badge, children, label }: { badge?: string; children: ReactNode; label: string }) {
   return (
     <label className="grid gap-1.5 text-sm font-medium">
       <span className="flex items-center justify-between gap-2 text-zinc-800">
@@ -280,7 +230,6 @@ function Field({ badge, children, hint, label }: { badge?: string; children: Rea
         {badge ? <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">{badge}</span> : null}
       </span>
       {children}
-      {hint ? <span className="text-xs font-normal leading-5 text-zinc-500">{hint}</span> : null}
     </label>
   );
 }

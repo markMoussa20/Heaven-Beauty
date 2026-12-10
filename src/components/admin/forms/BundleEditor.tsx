@@ -34,11 +34,6 @@ export function BundleEditor({
   return (
     <section className="rounded-lg border border-zinc-200 bg-white p-4" id="bundle">
       <h2 className="text-lg font-semibold">Bundle contents</h2>
-      <p className="mt-1 max-w-3xl text-sm text-zinc-500">
-        Leave empty for a normal product. Add parts to make it a bundle: an <strong>included item</strong> is always
-        in the bundle; a <strong>choice</strong> lets the shopper pick a number of items from the products you tick.
-        The bundle is sold at its own price (Country Items), and shoppers pick on the product page.
-      </p>
       {error ? (
         <p className="mt-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>
       ) : saved ? (
