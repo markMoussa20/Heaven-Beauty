@@ -106,3 +106,29 @@ See [areeba.md](areeba.md) for how card payments work and the test cards.
 Staging's **admin > areeba (cards)** holds areeba's **test** keys for Lebanon
 (Environment: Test), with card payment switched on. The `AREEBA_*` lines left
 in `.env.development.local` are no longer read by the app.
+
+## Staging portal on Vercel
+
+**https://heaven-beauty-staging.vercel.app** shows the code to the owner
+before it goes to production. It is the Vercel project
+`heaven-beauty-staging` in the "Mark's Team" account (not the account that
+hosts the live shop), and it uses the staging Supabase only, with areeba's test
+keys. Its admin login is the staging admin above.
+
+It is not linked to GitHub, so pushes do not change it; deploy it by hand.
+Deploy from a clean export of the branch, never from the working folder:
+that holds `.env.local` (live keys), which would end up in the upload.
+
+```bash
+D=/tmp/hb-staging-src; rm -rf "$D"; mkdir -p "$D/.vercel"
+git archive HEAD | tar -x -C "$D"
+printf '{"projectId":"prj_JuVDt3fmd0g5YoPDeWx0m5OSJXAV","orgId":"team_9WzxIz13ONWsHlaDQDrnIcnP"}' > "$D/.vercel/project.json"
+(cd "$D" && vercel deploy --prod --yes --scope mark-s-team6)
+```
+
+Settings (Vercel > heaven-beauty-staging > Environment Variables): the
+staging Supabase URL and keys, `NEXT_PUBLIC_DEFAULT_COUNTRY_CODE=LB`, a
+random `CHECKOUT_RATE_LIMIT_SECRET`, and `NEXT_PUBLIC_TIKTOK_PIXEL_ID=off` so
+test visits stay out of the live TikTok pixel. The three secret ones are sent
+from a gitignored `.env.vercel-staging` with
+`.\tools\staging\push-vercel-secrets.ps1`.
