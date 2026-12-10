@@ -69,10 +69,10 @@ live admin, with Environment set to Live.
 1. ~~Run `supabase/migrations/202612080001_card_payments.sql` on the live
    database.~~ Done on 2026-12-08. It also removed live's old
    `orders_payment_method_cod` check, which allowed cash orders only.
-2. Run `supabase/migrations/202612080002_areeba_settings_and_payment_log.sql`
-   on the live database **before** deploying this code. Without it card payment
-   simply stays off, but the admin areeba and Payment log pages show an error.
-3. Deploy.
+2. ~~Run `supabase/migrations/202612080002_areeba_settings_and_payment_log.sql`
+   on the live database before deploying this code.~~ Done on 2026-12-10.
+3. ~~Deploy.~~ Deployed on 2026-12-10 with card payment **off**: live has no
+   areeba settings, so checkout offers cash on delivery only.
 4. Get live keys from areeba. In the live admin, open **areeba (cards) >
    Lebanon**, choose **Live**, enter the three keys, save, then **Test
    connection**.

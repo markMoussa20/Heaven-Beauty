@@ -40,6 +40,9 @@ Brush; Heavenly Tint - Love x2; Sparkly Tint - Kind)".
 
 ## Going live
 
+Done on 2026-12-10: live’s `place_order_v2` matched the repo, the migration
+ran on live, and the code was deployed. The steps, for reference:
+
 1. Check that live's `place_order_v2` matches
    `supabase/migrations/202610100001_discounts.sql` (live has drifted before):
    `select pg_get_functiondef('public.place_order_v2'::regproc);`
