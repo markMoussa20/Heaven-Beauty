@@ -7,6 +7,7 @@ import {
   normalizePicks,
   orderLineName,
   readBundleSnapshot,
+  needsShopperInput,
   type BundlePart,
 } from "./rules";
 
@@ -121,5 +122,118 @@ describe("colour lines", () => {
     expect(
       orderLineName({ product_name: "Glow Brush", color: { id: "c", name: "Rose", hex: "#d48a8a" } }),
     ).toBe("Glow Brush (Rose)");
+  });
+});
+
+const brushColors = [
+  { id: "c-rose", name: "Rose", hex: "#d48a8a", available: true },
+  { id: "c-black", name: "Black", hex: "#000000", available: true },
+];
+const glow = (available = true, colors = brushColors) => ({ productId: "p-glow", name: "Glow Brush", available, colors });
+const fixedGlow = (available = true, colors = brushColors): BundlePart => ({
+  id: "glow",
+  kind: "fixed",
+  label: "Included",
+  pickCount: 2,
+  allowRepeats: true,
+  options: [glow(available, colors)],
+});
+const glowChoice = (allowRepeats = true): BundlePart => ({
+  id: "brushes",
+  kind: "choice",
+  label: "Choose 2 brushes",
+  pickCount: 2,
+  allowRepeats,
+  options: [glow()],
+});
+
+describe("bundles with colours", () => {
+  it("fixed coloured part takes one colour per unit", () => {
+    const result = checkPicks("Christmas Bundle", [fixedGlow()], [
+      { partId: "glow", productId: "p-glow", colorId: "c-black", quantity: 1 },
+      { partId: "glow", productId: "p-glow", colorId: "c-rose", quantity: 1 },
+    ]);
+    expect(result).toMatchObject({
+      ok: true,
+      snapshot: [
+        { part: "Included", productId: "p-glow", product: "Glow Brush", color: "Rose", quantity: 1 },
+        { part: "Included", productId: "p-glow", product: "Glow Brush", color: "Black", quantity: 1 },
+      ],
+    });
+  });
+
+  it("fixed coloured part must add up", () => {
+    expect(
+      checkPicks("Christmas Bundle", [fixedGlow()], [{ partId: "glow", productId: "p-glow", colorId: "c-rose", quantity: 1 }]),
+    ).toEqual({ ok: false, message: "Christmas Bundle: choose 2 colours for Glow Brush (you chose 1)." });
+  });
+
+  it("fixed coloured part with no available colour", () => {
+    const none = brushColors.map((color) => ({ ...color, available: false }));
+    const result = checkPicks("Christmas Bundle", [fixedGlow(false, none)], [
+      { partId: "glow", productId: "p-glow", colorId: "c-rose", quantity: 2 },
+    ]);
+    expect(result).toEqual({ ok: false, message: "Christmas Bundle is not available right now: Glow Brush is out of stock." });
+  });
+
+  it("choice of a coloured product needs a colour", () => {
+    expect(checkPicks("Christmas Bundle", [glowChoice()], [{ partId: "brushes", productId: "p-glow", quantity: 2 }])).toEqual({
+      ok: false,
+      message: "Christmas Bundle has changed. Please choose its items again.",
+    });
+  });
+
+  it("refuses a colour on a product without colours", () => {
+    expect(checkPicks("B", parts, [{ partId: "tints", productId: "p-kind", colorId: "c-rose", quantity: 3 }])).toEqual({
+      ok: false,
+      message: "B has changed. Please choose its items again.",
+    });
+  });
+
+  it("no-repeat part allows one product in two colours", () => {
+    const part = glowChoice(false);
+    expect(
+      checkPicks("B", [part], [
+        { partId: "brushes", productId: "p-glow", colorId: "c-rose", quantity: 1 },
+        { partId: "brushes", productId: "p-glow", colorId: "c-black", quantity: 1 },
+      ]),
+    ).toMatchObject({ ok: true });
+    expect(checkPicks("B", [part], [{ partId: "brushes", productId: "p-glow", colorId: "c-rose", quantity: 2 }])).toEqual({
+      ok: false,
+      message: 'B: each item in "Choose 2 brushes" can be chosen only once.',
+    });
+  });
+
+  it("sold-out colour is refused", () => {
+    const part = glowChoice();
+    part.options = [glow(true, [{ ...brushColors[0], available: false }, brushColors[1]])];
+    expect(checkPicks("Christmas Bundle", [part], [{ partId: "brushes", productId: "p-glow", colorId: "c-rose", quantity: 2 }])).toEqual({
+      ok: false,
+      message: "Glow Brush in Rose is not available in Christmas Bundle right now. Please choose another.",
+    });
+  });
+
+  it("needsShopperInput", () => {
+    expect(needsShopperInput([fixedGlow()])).toBe(true);
+    expect(needsShopperInput([parts[0]])).toBe(false);
+    expect(needsShopperInput(parts)).toBe(true);
+  });
+
+  it("describeBundle writes the colour", () => {
+    expect(
+      describeBundle([
+        { product: "Glow Brush", color: "Rose", quantity: 1 },
+        { product: "Glow Brush", color: "Black", quantity: 1 },
+      ]),
+    ).toBe("Glow Brush - Rose; Glow Brush - Black");
+    expect(describeBundle([{ product: "Glow Brush", color: "Rose", quantity: 2 }])).toBe("Glow Brush - Rose x2");
+  });
+
+  it("readBundleSnapshot keeps the colour and line keys separate colours", () => {
+    expect(readBundleSnapshot([{ part: "I", productId: "p", product: "Glow Brush", color: "Rose", quantity: 1 }])[0].color).toBe("Rose");
+    expect(readBundleSnapshot([{ part: "I", productId: "p", product: "Glow Brush", color: "", quantity: 1 }])[0]).not.toHaveProperty("color");
+    const a = bundleLineKey("ci", [{ partId: "t", productId: "p", colorId: "c-rose", quantity: 1 }]);
+    expect(a).toContain("t:p/c-rosex1");
+    expect(a).not.toBe(bundleLineKey("ci", [{ partId: "t", productId: "p", colorId: "c-black", quantity: 1 }]));
   });
 });

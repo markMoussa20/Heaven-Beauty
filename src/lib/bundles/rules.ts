@@ -5,7 +5,7 @@
  * checkout server action, so they hold no database access.
  */
 
-import { readColorSnapshot } from "@/lib/colors/rules";
+import { readColorSnapshot, type ProductColor } from "@/lib/colors/rules";
 
 export type BundleOption = {
   productId: string;
@@ -14,6 +14,8 @@ export type BundleOption = {
   imageUrl?: string | null;
   /** Active, sold in the shopper's country and not marked out of stock. */
   available: boolean;
+  /** Absent or empty: the product has no colours. */
+  colors?: ProductColor[];
 };
 
 export type BundlePart = {
@@ -26,14 +28,19 @@ export type BundlePart = {
   options: BundleOption[];
 };
 
-/** What the shopper chose in one choice part. Fixed parts are never sent. */
-export type BundlePick = { partId: string; productId: string; quantity: number };
+/** What the shopper chose. Fixed parts are sent only for a product with colours. */
+export type BundlePick = { partId: string; productId: string; colorId?: string; quantity: number };
 
 /** What the order line stores: everything in the bundle, by name. */
-export type BundleSnapshotItem = { part: string; productId: string; product: string; quantity: number };
+export type BundleSnapshotItem = { part: string; productId: string; product: string; color?: string; quantity: number };
 
 export function hasChoices(parts: BundlePart[]) {
   return parts.some((part) => part.kind === "choice");
+}
+
+/** True when the shopper must open the page: a choice part, or a colour to pick. */
+export function needsShopperInput(parts: BundlePart[]) {
+  return parts.some((part) => part.kind === "choice" || part.options.some((option) => option.colors?.length));
 }
 
 /** Merges repeated picks and orders them, so equal choices compare equal. */
@@ -41,12 +48,15 @@ export function normalizePicks(picks: BundlePick[]): BundlePick[] {
   const merged = new Map<string, BundlePick>();
   for (const pick of picks) {
     if (!pick || pick.quantity <= 0) continue;
-    const key = `${pick.partId}:${pick.productId}`;
+    const key = `${pick.partId}:${pick.productId}:${pick.colorId ?? ""}`;
     const existing = merged.get(key);
     merged.set(key, { ...pick, quantity: (existing?.quantity ?? 0) + pick.quantity });
   }
-  return [...merged.values()].sort((a, b) =>
-    a.partId === b.partId ? a.productId.localeCompare(b.productId) : a.partId.localeCompare(b.partId),
+  return [...merged.values()].sort(
+    (a, b) =>
+      a.partId.localeCompare(b.partId) ||
+      a.productId.localeCompare(b.productId) ||
+      (a.colorId ?? "").localeCompare(b.colorId ?? ""),
   );
 }
 
@@ -59,7 +69,7 @@ export function bundleLineKey(countryItemId: string, picks?: BundlePick[] | null
   const base = !picks?.length
     ? countryItemId
     : `${countryItemId}|${normalizePicks(picks)
-        .map((pick) => `${pick.partId}:${pick.productId}x${pick.quantity}`)
+        .map((pick) => `${pick.partId}:${pick.productId}${pick.colorId ? `/${pick.colorId}` : ""}x${pick.quantity}`)
         .join(",")}`;
   return colorId ? `${base}~${colorId}` : base;
 }
@@ -79,21 +89,37 @@ export type PickCheck =
 export function checkPicks(bundleName: string, parts: BundlePart[], rawPicks: BundlePick[]): PickCheck {
   const picks = normalizePicks(rawPicks);
   const partsById = new Map(parts.map((part) => [part.id, part]));
+  const changed = { ok: false as const, message: `${bundleName} has changed. Please choose its items again.` };
 
   for (const pick of picks) {
     const part = partsById.get(pick.partId);
-    if (!part || part.kind !== "choice") {
-      return { ok: false, message: `${bundleName} has changed. Please choose its items again.` };
-    }
+    if (!part) return changed;
     if (!Number.isInteger(pick.quantity) || pick.quantity < 1) {
       return { ok: false, message: `${bundleName}: check the items you chose.` };
     }
     const option = part.options.find((item) => item.productId === pick.productId);
-    if (!option) {
-      return { ok: false, message: `${bundleName} has changed. Please choose its items again.` };
-    }
-    if (!option.available) {
-      return { ok: false, message: `${option.name} is not available in ${bundleName} right now. Please choose another.` };
+    if (!option) return changed;
+    const colors = option.colors ?? [];
+    if (part.kind === "fixed" && !colors.length) return changed;
+    if (colors.length) {
+      const color = colors.find((item) => item.id === pick.colorId);
+      if (!color) return changed;
+      // A sold-out fixed item is reported once, below, as the bundle being unavailable.
+      if (part.kind === "fixed" && !option.available) continue;
+      if (!option.available) {
+        return { ok: false, message: `${option.name} is not available in ${bundleName} right now. Please choose another.` };
+      }
+      if (!color.available) {
+        return {
+          ok: false,
+          message: `${option.name} in ${color.name} is not available in ${bundleName} right now. Please choose another.`,
+        };
+      }
+    } else {
+      if (pick.colorId) return changed;
+      if (!option.available) {
+        return { ok: false, message: `${option.name} is not available in ${bundleName} right now. Please choose another.` };
+      }
     }
     if (!part.allowRepeats && pick.quantity > 1) {
       return { ok: false, message: `${bundleName}: each item in "${part.label}" can be chosen only once.` };
@@ -108,7 +134,24 @@ export function checkPicks(bundleName: string, parts: BundlePart[], rawPicks: Bu
       if (!option.available) {
         return { ok: false, message: `${bundleName} is not available right now: ${option.name} is out of stock.` };
       }
-      snapshot.push({ part: part.label, productId: option.productId, product: option.name, quantity: part.pickCount });
+      const colors = option.colors ?? [];
+      if (!colors.length) {
+        snapshot.push({ part: part.label, productId: option.productId, product: option.name, quantity: part.pickCount });
+        continue;
+      }
+      const count = pickedCount(part, picks);
+      if (count !== part.pickCount) {
+        return {
+          ok: false,
+          message: `${bundleName}: choose ${part.pickCount} colour${part.pickCount === 1 ? "" : "s"} for ${option.name} (you chose ${count}).`,
+        };
+      }
+      for (const color of colors) {
+        const pick = picks.find((item) => item.partId === part.id && item.colorId === color.id);
+        if (pick) {
+          snapshot.push({ part: part.label, productId: option.productId, product: option.name, color: color.name, quantity: pick.quantity });
+        }
+      }
       continue;
     }
     const count = pickedCount(part, picks);
@@ -119,17 +162,34 @@ export function checkPicks(bundleName: string, parts: BundlePart[], rawPicks: Bu
       };
     }
     for (const option of part.options) {
-      const pick = picks.find((item) => item.partId === part.id && item.productId === option.productId);
-      if (pick) snapshot.push({ part: part.label, productId: option.productId, product: option.name, quantity: pick.quantity });
+      const colors = option.colors ?? [];
+      if (!colors.length) {
+        const pick = picks.find((item) => item.partId === part.id && item.productId === option.productId);
+        if (pick) snapshot.push({ part: part.label, productId: option.productId, product: option.name, quantity: pick.quantity });
+        continue;
+      }
+      for (const color of colors) {
+        const pick = picks.find(
+          (item) => item.partId === part.id && item.productId === option.productId && item.colorId === color.id,
+        );
+        if (pick) {
+          snapshot.push({ part: part.label, productId: option.productId, product: option.name, color: color.name, quantity: pick.quantity });
+        }
+      }
     }
   }
   return { ok: true, picks, snapshot };
 }
 
 /** "The Cloudy Brush; Heavenly Tint - Love x2; Sparkly Tint - Kind" */
-export function describeBundle(items: Array<{ product: string; quantity: number }> | null | undefined) {
+export function describeBundle(items: Array<{ product: string; color?: string; quantity: number }> | null | undefined) {
   if (!items?.length) return "";
-  return items.map((item) => (item.quantity > 1 ? `${item.product} x${item.quantity}` : item.product)).join("; ");
+  return items
+    .map((item) => {
+      const name = item.color ? `${item.product} - ${item.color}` : item.product;
+      return item.quantity > 1 ? `${name} x${item.quantity}` : name;
+    })
+    .join("; ");
 }
 
 /** Reads order_items.bundle_selection, which is stored JSON. */
@@ -141,6 +201,7 @@ export function readBundleSnapshot(value: unknown): BundleSnapshotItem[] {
       part: String(item.part ?? ""),
       productId: String(item.productId ?? ""),
       product: String(item.product ?? ""),
+      ...(typeof item.color === "string" && item.color ? { color: item.color } : {}),
       quantity: Number(item.quantity ?? 1) || 1,
     }))
     .filter((item) => item.product);
