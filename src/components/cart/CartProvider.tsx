@@ -31,11 +31,15 @@ export type CartItem = {
   currencySymbol: string;
   countryCode: string;
   quantity: number;
-  /** Set for bundles: the shopper's picks (choice parts only). */
+  /** Set for bundles: the shopper's picks (choice parts and fixed items with colours). */
   bundlePicks?: BundlePick[];
   /** Everything in the bundle, by name, for the cart and checkout summary. */
-  bundleContents?: Array<{ product: string; quantity: number }>;
-  /** Line identity: the country item, plus the picks for a bundle. */
+  bundleContents?: Array<{ product: string; color?: string; quantity: number }>;
+  /** Set when the product has colours: the one the shopper chose. */
+  colorId?: string;
+  colorName?: string;
+  colorHex?: string;
+  /** Line identity: the country item, plus the picks for a bundle and the colour. */
   lineKey?: string;
 };
 
@@ -107,7 +111,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const addItem = useCallback(
     (item: Omit<CartItem, "quantity">, quantity = 1) => {
-      const key = bundleLineKey(item.countryItemId, item.bundlePicks);
+      const key = bundleLineKey(item.countryItemId, item.bundlePicks, item.colorId);
       setItems((currentItems) => {
         const sameCountryItems = currentItems.filter(
           (currentItem) => currentItem.countryCode === item.countryCode,

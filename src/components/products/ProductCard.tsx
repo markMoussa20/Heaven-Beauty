@@ -185,15 +185,15 @@ export function ProductCard({
           </div>
         </div>
       </div>
-      {item.bundle?.hasChoices && productHref && !soldOut ? (
-        // A bundle with choices is added from its page, once the items are picked.
+      {(item.hasColors || item.bundle?.needsInput) && productHref && !soldOut ? (
+        // A product with colours, or a bundle with something to pick, is added from its page.
         <Link
           className={`grid w-full place-items-center rounded-[3px] bg-hb-btn px-5 text-center font-normal text-white transition duration-300 hover:bg-hb-btn-hover ${
             isDialog ? "min-h-12 py-3 text-base" : "min-h-12 py-3 text-sm sm:min-h-14 sm:py-4 sm:text-base"
           }`}
           href={productHref}
         >
-          Choose items
+          {item.bundle ? "Choose items" : "Choose a colour"}
         </Link>
       ) : (
         <button

@@ -9,6 +9,7 @@ import {
   readBundleSnapshot,
   mergeCheckoutLines,
   needsShopperInput,
+  stillToChoose,
   type BundlePart,
 } from "./rules";
 
@@ -249,5 +250,23 @@ describe("mergeCheckoutLines", () => {
     expect(merged).toHaveLength(2);
     expect(merged.find((line) => line.colorId === "c-rose")?.quantity).toBe(3);
     expect(merged.find((line) => line.colorId === "c-black")?.quantity).toBe(1);
+  });
+});
+
+describe("stillToChoose", () => {
+  it("counts what the shopper still has to pick, fixed coloured parts included", () => {
+    const bundle = [...parts, fixedGlow()];
+    expect(stillToChoose(bundle, [])).toBe(5);
+    expect(
+      stillToChoose(bundle, [
+        { partId: "tints", productId: "p-love", quantity: 2 },
+        { partId: "glow", productId: "p-glow", colorId: "c-rose", quantity: 1 },
+      ]),
+    ).toBe(2);
+  });
+
+  it("ignores fixed parts without colours and never goes below zero", () => {
+    expect(stillToChoose([parts[0]], [])).toBe(0);
+    expect(stillToChoose([glowChoice()], [{ partId: "brushes", productId: "p-glow", colorId: "c-rose", quantity: 3 }])).toBe(0);
   });
 });

@@ -91,6 +91,18 @@ export function pickedCount(part: BundlePart, picks: BundlePick[]) {
   return picks.filter((pick) => pick.partId === part.id).reduce((sum, pick) => sum + pick.quantity, 0);
 }
 
+/** True for a part whose items the shopper picks: a choice, or a fixed product with colours. */
+export function isPickedPart(part: BundlePart) {
+  return part.kind === "choice" || Boolean(part.options[0]?.colors?.length);
+}
+
+/** How many items the shopper still has to pick across the bundle. */
+export function stillToChoose(parts: BundlePart[], picks: BundlePick[]) {
+  return parts
+    .filter(isPickedPart)
+    .reduce((sum, part) => sum + Math.max(0, part.pickCount - pickedCount(part, picks)), 0);
+}
+
 export type PickCheck =
   | { ok: true; picks: BundlePick[]; snapshot: BundleSnapshotItem[] }
   | { ok: false; message: string };

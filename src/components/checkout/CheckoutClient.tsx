@@ -7,6 +7,7 @@ import Link from "@/components/ui/IntentPrefetchLink";
 
 import { lineKeyOf, useCart } from "@/components/cart/CartProvider";
 import { CardPayment } from "@/components/checkout/CardPayment";
+import { ColorSwatch } from "@/components/products/ColorPicker";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { trackMetaEvent, toMetaContents } from "@/lib/analytics/meta-pixel";
@@ -123,6 +124,7 @@ export function CheckoutClient({
           countryItemId: item.countryItemId,
           quantity: item.quantity,
           ...(item.bundlePicks?.length ? { bundlePicks: item.bundlePicks } : {}),
+          ...(item.colorId ? { colorId: item.colorId } : {}),
         })),
       ),
     [items],
@@ -579,13 +581,22 @@ export function CheckoutClient({
                     <div className="h-20 w-20 bg-hb-bg" />
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 text-sm font-medium">{item.name}</p>
+                    <p className="line-clamp-2 text-sm font-medium">
+                      {item.name}
+                      {item.colorName ? (
+                        <span className="whitespace-nowrap">
+                          {" · "}
+                          <ColorSwatch hex={item.colorHex ?? ""} /> {item.colorName}
+                        </span>
+                      ) : null}
+                    </p>
                     {item.bundleContents?.length ? (
                       <ul className="mt-1 space-y-0.5 text-xs opacity-80">
-                        {item.bundleContents.map((part) => (
-                          <li key={part.product}>
+                        {item.bundleContents.map((part, index) => (
+                          <li key={`${index}-${part.product}`}>
                             {part.quantity > 1 ? `${part.quantity} x ` : ""}
                             {part.product}
+                            {part.color ? ` - ${part.color}` : ""}
                           </li>
                         ))}
                       </ul>

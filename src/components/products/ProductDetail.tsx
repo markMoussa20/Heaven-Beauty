@@ -6,21 +6,26 @@ import { useEffect, useRef, useState } from "react";
 
 import { useCart } from "@/components/cart/CartProvider";
 import { BundlePicker } from "@/components/products/BundlePicker";
+import { ColorPicker } from "@/components/products/ColorPicker";
 import { trackMetaEvent } from "@/lib/analytics/meta-pixel";
 import { toTikTokContents, trackTikTokEvent } from "@/lib/analytics/tiktok-pixel";
-import { checkPicks, pickedCount, type BundlePart, type BundlePick } from "@/lib/bundles/rules";
+import { checkPicks, stillToChoose, type BundlePart, type BundlePick } from "@/lib/bundles/rules";
 import { MAX_LINE_QUANTITY } from "@/lib/checkout/schema";
+import { allColorsSoldOut, type ProductColor } from "@/lib/colors/rules";
 import { formatPrice, getItemPricing } from "@/lib/pricing";
 import { isSoldOut } from "@/lib/stock";
 import type { CountryItemWithProduct } from "@/types/database";
 
 export function ProductDetail({
   bundleParts = [],
+  colors = [],
   imageUrls,
   item,
 }: {
   /** Set when the product is a bundle. */
   bundleParts?: BundlePart[];
+  /** Set when the product has colours. */
+  colors?: ProductColor[];
   imageUrls: string[];
   item: CountryItemWithProduct;
 }) {
@@ -41,11 +46,12 @@ export function ProductDetail({
   const fixedSoldOut = bundleParts.some(
     (part) => part.kind === "fixed" && part.options[0] && !part.options[0].available,
   );
-  const soldOut = isSoldOut(item) || fixedSoldOut;
+  const [colorId, setColorId] = useState<string | null>(null);
+  const color = colors.find((candidate) => candidate.id === colorId) ?? null;
+  const soldOut = isSoldOut(item) || fixedSoldOut || allColorsSoldOut(colors);
+  const needsColor = colors.length > 0 && !color;
   const bundleCheck = isBundle ? checkPicks(product.name, bundleParts, picks) : null;
-  const stillToChoose = bundleParts
-    .filter((part) => part.kind === "choice")
-    .reduce((sum, part) => sum + Math.max(0, part.pickCount - pickedCount(part, picks)), 0);
+  const toChoose = stillToChoose(bundleParts, picks);
   const bundleReady = !isBundle || (bundleCheck?.ok ?? false);
 
   const viewContentSentRef = useRef<string | null>(null);
@@ -73,13 +79,18 @@ export function ProductDetail({
   }, [country.currency_code, price, product.id, product.name]);
 
   const addToCart = () => {
-    if (soldOut || !bundleReady) return;
+    if (soldOut || !bundleReady || needsColor) return;
     const bundle = bundleCheck?.ok
       ? {
           bundlePicks: bundleCheck.picks,
-          bundleContents: bundleCheck.snapshot.map((entry) => ({ product: entry.product, quantity: entry.quantity })),
+          bundleContents: bundleCheck.snapshot.map((entry) => ({
+            product: entry.product,
+            ...(entry.color ? { color: entry.color } : {}),
+            quantity: entry.quantity,
+          })),
         }
       : {};
+    const chosenColor = color ? { colorId: color.id, colorName: color.name, colorHex: color.hex } : {};
     addItem(
       {
         countryItemId: item.id,
@@ -92,6 +103,7 @@ export function ProductDetail({
         currencySymbol: country.currency_symbol,
         countryCode: country.code,
         ...bundle,
+        ...chosenColor,
       },
       quantity,
     );
@@ -205,6 +217,9 @@ export function ProductDetail({
             {product.short_description || product.description}
           </p>
         ) : null}
+        {colors.length > 0 ? (
+          <ColorPicker colors={colors} disabled={soldOut} onChange={setColorId} value={colorId} />
+        ) : null}
         {isBundle ? <BundlePicker disabled={soldOut} onChange={setPicks} parts={bundleParts} picks={picks} /> : null}
         <div className="mt-10 flex items-center gap-5">
           <div className="flex h-[52px] items-center border-b border-hb-accent/55">
@@ -232,15 +247,17 @@ export function ProductDetail({
           </div>
           <button
             className="h-[52px] min-w-[190px] bg-hb-pdp-btn px-7 text-sm font-medium text-white transition hover:bg-hb-accent disabled:cursor-not-allowed disabled:bg-zinc-300 disabled:hover:bg-zinc-300"
-            disabled={soldOut || !bundleReady}
+            disabled={soldOut || !bundleReady || needsColor}
             onClick={addToCart}
             type="button"
           >
             {soldOut
               ? "Sold out"
-              : !bundleReady && stillToChoose > 0
-                ? `Choose ${stillToChoose} more`
-                : "Add to cart"}
+              : needsColor
+                ? "Choose a colour"
+                : !bundleReady && toChoose > 0
+                  ? `Choose ${toChoose} more`
+                  : "Add to cart"}
           </button>
         </div>
         <button
