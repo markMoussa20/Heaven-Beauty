@@ -244,8 +244,10 @@ async function loadItemColors(rows: CountryItemRow[]) {
     .from("country_item_color_sold_out")
     .select("country_item_id, color_id")
     .in("country_item_id", rows.map((row) => row.id));
-  if (soldError && !/country_item_color_sold_out/.test(soldError.message)) {
-    console.error("Could not load sold-out colours", soldError.message);
+  if (soldError) {
+    // Without the real sold-out state, showing switches would let a save overwrite it.
+    if (!/country_item_color_sold_out/.test(soldError.message)) console.error("Could not load sold-out colours", soldError.message);
+    return result;
   }
   const sold = new Set((soldRows ?? []).map((row) => `${row.country_item_id}:${row.color_id}`));
 

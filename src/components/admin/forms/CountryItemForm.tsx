@@ -115,6 +115,7 @@ export function CountryItemForm({
           </div>
           {item?.id && colors && colors.length > 0 ? (
             <div className="mt-3 flex flex-wrap gap-4">
+              <input name="sold_out_colors_shown" type="hidden" value="1" />
               {colors.map((color) => (
                 <InlineCheckbox
                   defaultChecked={color.soldOut}
