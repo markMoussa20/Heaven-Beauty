@@ -115,6 +115,8 @@ export function checkPicks(bundleName: string, parts: BundlePart[], rawPicks: Bu
   const picks = normalizePicks(rawPicks);
   const partsById = new Map(parts.map((part) => [part.id, part]));
   const changed = { ok: false as const, message: `${bundleName} has changed. Please choose its items again.` };
+  // A cart saved before an item got colours: the shopper cannot fix it in the cart.
+  const addAgain = { ok: false as const, message: `Please remove ${bundleName} from your cart and add it again with a colour.` };
 
   for (const pick of picks) {
     const part = partsById.get(pick.partId);
@@ -127,6 +129,7 @@ export function checkPicks(bundleName: string, parts: BundlePart[], rawPicks: Bu
     const colors = option.colors ?? [];
     if (part.kind === "fixed" && !colors.length) return changed;
     if (colors.length) {
+      if (!pick.colorId) return addAgain;
       const color = colors.find((item) => item.id === pick.colorId);
       if (!color) return changed;
       // A sold-out fixed item is reported once, below, as the bundle being unavailable.
@@ -165,6 +168,7 @@ export function checkPicks(bundleName: string, parts: BundlePart[], rawPicks: Bu
         continue;
       }
       const count = pickedCount(part, picks);
+      if (count === 0) return addAgain;
       if (count !== part.pickCount) {
         return {
           ok: false,

@@ -181,8 +181,31 @@ describe("bundles with colours", () => {
   it("choice of a coloured product needs a colour", () => {
     expect(checkPicks("Christmas Bundle", [glowChoice()], [{ partId: "brushes", productId: "p-glow", quantity: 2 }])).toEqual({
       ok: false,
-      message: "Christmas Bundle has changed. Please choose its items again.",
+      message: "Please remove Christmas Bundle from your cart and add it again with a colour.",
     });
+  });
+
+  it("fixed coloured part with no picks asks to add the bundle again", () => {
+    expect(checkPicks("Christmas Bundle", [fixedGlow()], [])).toEqual({
+      ok: false,
+      message: "Please remove Christmas Bundle from your cart and add it again with a colour.",
+    });
+  });
+
+  it("fixed coloured part with a pick without a colour asks to add the bundle again", () => {
+    expect(checkPicks("Christmas Bundle", [fixedGlow()], [{ partId: "glow", productId: "p-glow", quantity: 2 }])).toEqual({
+      ok: false,
+      message: "Please remove Christmas Bundle from your cart and add it again with a colour.",
+    });
+  });
+
+  it("fixed coloured part picked partly in colours still counts the picks", () => {
+    expect(
+      checkPicks("Christmas Bundle", [fixedGlow()], [
+        { partId: "glow", productId: "p-glow", colorId: "c-rose", quantity: 1 },
+        { partId: "glow", productId: "p-glow", colorId: "c-black", quantity: 2 },
+      ]),
+    ).toEqual({ ok: false, message: "Christmas Bundle: choose 2 colours for Glow Brush (you chose 3)." });
   });
 
   it("refuses a colour on a product without colours", () => {
