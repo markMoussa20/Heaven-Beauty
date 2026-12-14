@@ -5,6 +5,7 @@ import {
   checkPicks,
   describeBundle,
   normalizePicks,
+  orderLineName,
   readBundleSnapshot,
   type BundlePart,
 } from "./rules";
@@ -107,5 +108,18 @@ describe("describeBundle and readBundleSnapshot", () => {
     ];
     expect(describeBundle(readBundleSnapshot(stored))).toBe("The Cloudy Brush; Heavenly Tint - Love x2");
     expect(readBundleSnapshot(null)).toEqual([]);
+  });
+});
+
+describe("colour lines", () => {
+  it("lineKey separates colours", () => {
+    expect(bundleLineKey("ci", null, "c-rose")).not.toBe(bundleLineKey("ci", null, "c-black"));
+    expect(bundleLineKey("ci")).toBe("ci");
+  });
+
+  it("orderLineName adds the colour", () => {
+    expect(
+      orderLineName({ product_name: "Glow Brush", color: { id: "c", name: "Rose", hex: "#d48a8a" } }),
+    ).toBe("Glow Brush (Rose)");
   });
 });

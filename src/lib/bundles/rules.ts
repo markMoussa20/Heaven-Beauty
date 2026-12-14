@@ -5,6 +5,8 @@
  * checkout server action, so they hold no database access.
  */
 
+import { readColorSnapshot } from "@/lib/colors/rules";
+
 export type BundleOption = {
   productId: string;
   name: string;
@@ -50,13 +52,16 @@ export function normalizePicks(picks: BundlePick[]): BundlePick[] {
 
 /**
  * Identity of a cart or order line. Two bundles with different picks are two
- * lines; the same bundle with the same picks adds up.
+ * lines, and so are two colours of one product; the same product, picks and
+ * colour add up.
  */
-export function bundleLineKey(countryItemId: string, picks?: BundlePick[] | null) {
-  if (!picks?.length) return countryItemId;
-  return `${countryItemId}|${normalizePicks(picks)
-    .map((pick) => `${pick.partId}:${pick.productId}x${pick.quantity}`)
-    .join(",")}`;
+export function bundleLineKey(countryItemId: string, picks?: BundlePick[] | null, colorId?: string | null) {
+  const base = !picks?.length
+    ? countryItemId
+    : `${countryItemId}|${normalizePicks(picks)
+        .map((pick) => `${pick.partId}:${pick.productId}x${pick.quantity}`)
+        .join(",")}`;
+  return colorId ? `${base}~${colorId}` : base;
 }
 
 export function pickedCount(part: BundlePart, picks: BundlePick[]) {
@@ -142,11 +147,17 @@ export function readBundleSnapshot(value: unknown): BundleSnapshotItem[] {
 }
 
 /**
- * An order line's name as staff and shoppers see it, with a bundle's contents:
+ * An order line's name as staff and shoppers see it, with its colour and a
+ * bundle's contents: "Glow Brush (Rose)" or
  * "Christmas Bundle (The Cloudy Brush; Heavenly Tint - Love x2)".
  */
-export function orderLineName(item: { product_name?: string | null; bundle_selection?: unknown }, fallback = "Product") {
-  const name = item.product_name?.trim() || fallback;
+export function orderLineName(
+  item: { product_name?: string | null; bundle_selection?: unknown; color?: unknown },
+  fallback = "Product",
+) {
+  let name = item.product_name?.trim() || fallback;
+  const color = readColorSnapshot(item.color);
+  if (color) name = `${name} (${color.name})`;
   const contents = describeBundle(readBundleSnapshot(item.bundle_selection));
   return contents ? `${name} (${contents})` : name;
 }
