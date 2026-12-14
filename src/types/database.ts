@@ -511,6 +511,16 @@ export type OrderItem = {
   discount_amount?: number | string | null;
   /** Bundles only: what was in it, [{ part, productId, product, quantity }]. */
   bundle_selection?: unknown;
+  /** Chosen colour, a { id, name, hex } snapshot; null for products without colours. */
+  color?: unknown;
+};
+
+export type ProductColorRow = {
+  id: string;
+  product_id: string;
+  name: string;
+  hex: string;
+  sort_order: number;
 };
 
 export type AdminUser = {
