@@ -68,6 +68,7 @@ export default async function EditProductPage({
   const selectedCategoryIds = productCategories.data.map((row) =>
     String(row.category_id),
   );
+  const colorRows = productColors.data as unknown as ProductColorRow[];
   const images = ((product?.product_images as AdminRow[] | undefined) ?? []);
 
   return (
@@ -82,7 +83,9 @@ export default async function EditProductPage({
             selectedCategoryIds={selectedCategoryIds}
           />
           <ColorEditor
-            colors={productColors.data as unknown as ProductColorRow[]}
+            colors={colorRows}
+            // Remount with fresh state after a save so new rows pick up their real ids.
+            key={colorRows.map((color) => `${color.id}:${color.name}:${color.hex}:${color.sort_order}`).join("|")}
             error={colorError}
             productId={id}
             saved={Boolean(colorSaved)}
