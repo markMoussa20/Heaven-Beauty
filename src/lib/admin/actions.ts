@@ -557,6 +557,35 @@ export async function saveShippingZone(id: string | null, _: AdminActionState, f
   return upsertRecord({ table: "shipping_zones", id, payload, path: "/admin/shipping" });
 }
 
+type ColorSyncDb = {
+  from: (table: string) => {
+    select: (columns: string) => {
+      eq: (column: string, value: string) => PromiseLike<{ data: { id: string }[] | null; error: { message: string } | null }>;
+    };
+    delete: () => {
+      eq: (column: string, value: string) => PromiseLike<{ error: { message: string } | null }>;
+    };
+    insert: (rows: Record<string, unknown>[]) => PromiseLike<{ error: { message: string } | null }>;
+  };
+};
+
+/** Replaces the sold-out colours of a country item. Skips silently before the colours migration. */
+async function syncSoldOutColors(countryItemId: string, productId: string, formData: FormData) {
+  const db = createAdminClient() as unknown as ColorSyncDb;
+  const { data: productColors, error: loadError } = await db.from("product_colors").select("id").eq("product_id", productId);
+  if (loadError) return;
+
+  const valid = new Set((productColors ?? []).map((row) => row.id));
+  const soldOutIds = [...new Set(formData.getAll("sold_out_color_ids").map(String))].filter((colorId) => valid.has(colorId));
+
+  const { error: clearError } = await db.from("country_item_color_sold_out").delete().eq("country_item_id", countryItemId);
+  if (clearError || soldOutIds.length === 0) return;
+  const { error } = await db
+    .from("country_item_color_sold_out")
+    .insert(soldOutIds.map((colorId) => ({ country_item_id: countryItemId, color_id: colorId })));
+  if (error) console.error("Could not save sold-out colours", error.message);
+}
+
 export async function saveCountryItem(id: string | null, _: AdminActionState, formData: FormData) {
   const schema = z.object({
     country_id: z.string().min(1),
@@ -583,6 +612,9 @@ export async function saveCountryItem(id: string | null, _: AdminActionState, fo
     requestedReturnPath.startsWith(`${countryItemsPath}?`)
       ? requestedReturnPath
       : countryItemsPath;
+
+  // upsertRecord redirects, so this has to run first.
+  if (id) await syncSoldOutColors(id, parsed.data.product_id, formData);
 
   return upsertRecord({
     table: "country_items",

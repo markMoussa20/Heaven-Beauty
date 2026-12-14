@@ -8,6 +8,7 @@ import { StatusBadge } from "@/components/admin/StatusBadge";
 import { deleteRow } from "@/lib/admin/actions";
 import { getOptions, listRows, type AdminRow } from "@/lib/admin/data";
 import { isSoldOut } from "@/lib/stock";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getCountryItemPrices } from "@/lib/discounts/storefront";
 import { formatPrice, getItemPricing, resolveItemPrice } from "@/lib/pricing";
 import type { CountryItem, ItemPricing } from "@/types/database";
@@ -52,6 +53,7 @@ export default async function AdminCountryItemsPage({
   const visibleCount = rows.filter((row) => row.is_visible).length;
   const featuredCount = rows.filter((row) => row.is_featured).length;
   const returnTo = countryItemsUrl(params);
+  const colorsByItem = await loadItemColors(rows);
 
   return (
     <div className="space-y-6">
@@ -95,6 +97,7 @@ export default async function AdminCountryItemsPage({
         {rows.length > 0 ? (
           rows.map((row) => (
             <CountryItemCard
+              colors={colorsByItem.get(row.id)}
               countries={countries}
               item={row}
               key={row.id}
@@ -210,13 +213,63 @@ function CountryItemFilters({
   );
 }
 
+type ItemColor = { id: string; name: string; hex: string; soldOut: boolean };
+
+type ColorLoadDb = {
+  from: (table: string) => {
+    select: (columns: string) => {
+      in: (column: string, values: string[]) => PromiseLike<{ data: Record<string, string>[] | null; error: { message: string } | null }>;
+    };
+  };
+};
+
+/** Colours of each listed item's product, flagged where sold out. Empty before the colours migration. */
+async function loadItemColors(rows: CountryItemRow[]) {
+  const result = new Map<string, ItemColor[]>();
+  if (rows.length === 0) return result;
+
+  const db = createAdminClient() as unknown as ColorLoadDb;
+  const productIds = [...new Set(rows.map((row) => row.product_id))];
+  const { data: colorRows, error } = await db
+    .from("product_colors")
+    .select("id, product_id, name, hex, sort_order")
+    .in("product_id", productIds);
+  if (error) {
+    if (!/product_colors/.test(error.message)) console.error("Could not load product colours", error.message);
+    return result;
+  }
+  if (!colorRows?.length) return result;
+
+  const { data: soldRows, error: soldError } = await db
+    .from("country_item_color_sold_out")
+    .select("country_item_id, color_id")
+    .in("country_item_id", rows.map((row) => row.id));
+  if (soldError && !/country_item_color_sold_out/.test(soldError.message)) {
+    console.error("Could not load sold-out colours", soldError.message);
+  }
+  const sold = new Set((soldRows ?? []).map((row) => `${row.country_item_id}:${row.color_id}`));
+
+  const sorted = [...colorRows].sort(
+    (a, b) => Number(a.sort_order) - Number(b.sort_order) || a.name.localeCompare(b.name),
+  );
+  for (const row of rows) {
+    const colors = sorted
+      .filter((color) => color.product_id === row.product_id)
+      .map((color) => ({ id: color.id, name: color.name, hex: color.hex, soldOut: sold.has(`${row.id}:${color.id}`) }));
+    if (colors.length) result.set(row.id, colors);
+  }
+  return result;
+}
+
 function CountryItemCard({
+  colors,
   countries,
   item,
   pricing,
   products,
   returnTo,
 }: {
+  colors?: ItemColor[];
   countries: { value: string; label: string }[];
   item: CountryItemRow;
   pricing?: ItemPricing;
@@ -285,6 +338,7 @@ function CountryItemCard({
           <Metric label="Country item ID" value={item.id} />
         </div>
         <CountryItemForm
+          colors={colors}
           countries={countries}
           item={item}
           products={products}

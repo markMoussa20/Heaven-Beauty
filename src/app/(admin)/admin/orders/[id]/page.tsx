@@ -13,6 +13,7 @@ import {
 } from "@/lib/orders/statuses";
 import { isUnpaidCardOrder, orderPaymentLabel } from "@/lib/orders/payment";
 import { readBundleSnapshot } from "@/lib/bundles/rules";
+import { readColorSnapshot } from "@/lib/colors/rules";
 import type { Order, OrderItem, PaymentAttempt } from "@/types/database";
 import type { Metadata } from "next";
 
@@ -192,11 +193,25 @@ export default async function AdminOrderDetailPage({
                     <tr className="border-t border-zinc-100" key={item.id}>
                       <td className="py-2">
                         {item.product_name ?? String(item.products?.name ?? item.country_items?.products ?? "-")}
+                        {(() => {
+                          const color = readColorSnapshot(item.color);
+                          return color ? (
+                            <>
+                              {" "}
+                              ({color.name}){" "}
+                              <span
+                                aria-hidden="true"
+                                className="inline-block size-2.5 rounded-full border border-zinc-300 align-middle"
+                                style={{ backgroundColor: color.hex }}
+                              />
+                            </>
+                          ) : null;
+                        })()}
                         {readBundleSnapshot(item.bundle_selection).length ? (
                           <ul className="mt-1 space-y-0.5 text-xs text-zinc-500">
                             {readBundleSnapshot(item.bundle_selection).map((entry, index) => (
                               <li key={`${entry.productId}-${index}`}>
-                                {entry.quantity} x {entry.product}
+                                {entry.quantity} x {entry.product}{entry.color ? ` - ${entry.color}` : ""}
                                 <span className="text-zinc-400"> · {entry.part}</span>
                               </li>
                             ))}

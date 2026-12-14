@@ -12,12 +12,14 @@ export function CountryItemForm({
   products,
   returnTo,
   submitLabel,
+  colors,
 }: {
   item?: Partial<CountryItem>;
   countries: { value: string; label: string }[];
   products: { value: string; label: string }[];
   returnTo?: string;
   submitLabel?: string;
+  colors?: { id: string; name: string; hex: string; soldOut: boolean }[];
 }) {
   const action = saveCountryItem.bind(null, item?.id ?? null);
 
@@ -111,6 +113,28 @@ export function CountryItemForm({
               name="is_out_of_stock"
             />
           </div>
+          {item?.id && colors && colors.length > 0 ? (
+            <div className="mt-3 flex flex-wrap gap-4">
+              {colors.map((color) => (
+                <InlineCheckbox
+                  defaultChecked={color.soldOut}
+                  key={color.id}
+                  label={
+                    <span className="inline-flex items-center gap-2">
+                      <span
+                        aria-hidden="true"
+                        className="inline-block size-3.5 rounded-full border border-zinc-300"
+                        style={{ backgroundColor: color.hex }}
+                      />
+                      {color.name}
+                    </span>
+                  }
+                  name="sold_out_color_ids"
+                  value={color.id}
+                />
+              ))}
+            </div>
+          ) : null}
           <p className="mt-3 max-w-xl text-xs leading-5 text-zinc-500">
             Out of stock keeps the product in the shop, labelled “Sold out”,
             and stops customers adding it to the cart or ordering it. Untick it
