@@ -624,7 +624,7 @@ export function CheckoutClient({
                       </button>
                       <span className="w-8 text-center text-sm">{item.quantity}</span>
                       <button
-                        aria-label={`Increase quantity of ${item.name}`}
+                        aria-label={`Increase quantity of ${item.name}${item.colorName ? ` (${item.colorName})` : ""}`}
                         className="h-8 w-8 border border-hb-accent/20 text-hb-accent disabled:opacity-40"
                         disabled={item.quantity >= MAX_LINE_QUANTITY}
                         onClick={() =>

@@ -1,6 +1,9 @@
 import { regexes, z } from "zod";
 
-/** Largest quantity of one product a single order may hold; place_order_v2 enforces the same. */
+/**
+ * Largest quantity a single cart line may hold; place_order_v2 enforces the same. The limit is per
+ * line: a product in two colours, or a bundle with different picks, is two lines.
+ */
 export const MAX_LINE_QUANTITY = 10;
 
 /** The fields the shopper types, keyed by schema name, with their form input names. */

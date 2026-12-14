@@ -95,7 +95,7 @@ export function CartDrawer() {
                     ) : null}
                     <div className="mt-4 inline-flex items-center border-b border-hb-accent">
                       <button
-                        aria-label={`Decrease ${item.name}`}
+                        aria-label={`Decrease ${item.name}${item.colorName ? ` (${item.colorName})` : ""}`}
                         className="grid h-11 w-11 place-items-center text-hb-deep transition hover:bg-white/50"
                         onClick={() =>
                           updateQuantity(lineKeyOf(item), item.quantity - 1)
@@ -108,7 +108,7 @@ export function CartDrawer() {
                         {item.quantity}
                       </span>
                       <button
-                        aria-label={`Increase ${item.name}`}
+                        aria-label={`Increase ${item.name}${item.colorName ? ` (${item.colorName})` : ""}`}
                         className="grid h-11 w-11 place-items-center text-hb-deep transition hover:bg-white/50"
                         onClick={() =>
                           updateQuantity(lineKeyOf(item), item.quantity + 1)
@@ -121,7 +121,7 @@ export function CartDrawer() {
                   </div>
                   <div className="flex flex-col items-end justify-between">
                     <button
-                      aria-label={`Remove ${item.name}`}
+                      aria-label={`Remove ${item.name}${item.colorName ? ` (${item.colorName})` : ""}`}
                       className="grid h-11 w-11 place-items-center text-hb-deep transition hover:bg-white/50"
                       onClick={() => removeItem(lineKeyOf(item))}
                       type="button"

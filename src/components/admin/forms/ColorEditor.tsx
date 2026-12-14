@@ -51,6 +51,7 @@ export function ColorEditor({
             <input
               aria-label="Colour name"
               className={`${field} min-w-48 flex-1`}
+              maxLength={60}
               name="color_name"
               onChange={(event) => update(row.key, { name: event.target.value })}
               value={row.name}
