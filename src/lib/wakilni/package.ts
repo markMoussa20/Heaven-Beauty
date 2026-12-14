@@ -4,7 +4,7 @@ import type { Order, OrderItem } from "@/types/database";
 const MAX_NAME_LENGTH = 190;
 
 type PackageOrder = Pick<Order, "id" | "order_number">;
-type PackageItem = Pick<OrderItem, "product_name" | "quantity" | "bundle_selection">;
+type PackageItem = Pick<OrderItem, "product_name" | "quantity" | "bundle_selection" | "color">;
 
 export type WakilniPackage = {
   quantity: number;

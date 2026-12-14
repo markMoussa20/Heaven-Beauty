@@ -26,6 +26,7 @@ A bundle is a product made of parts. Design and reasoning:
   "2 of 3 chosen". Products sold out or not sold in the shopper's country show
   as sold out and cannot be picked. **Add to cart** unlocks once every choice is
   complete; until then the button says "Choose N more".
+- Items that come in colours ask for their colour; see [colours.md](colours.md).
 - The cart and checkout list what is in each bundle. The same bundle with
   different picks is a separate line.
 

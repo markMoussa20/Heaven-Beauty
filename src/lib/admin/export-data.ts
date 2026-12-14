@@ -190,6 +190,7 @@ export async function getOrdersForExport(filters: OrderExportFilters) {
         product: orderLineName({
           product_name: text(item.product_name) || text(products?.name),
           bundle_selection: item.bundle_selection,
+          color: item.color,
         }),
         quantity,
         originalUnitPrice: item.original_unit_price == null ? unitPrice : toNumber(item.original_unit_price),

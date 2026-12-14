@@ -62,6 +62,21 @@ describe("buildWakilniPackages", () => {
     );
   });
 
+  it("names the chosen colour on a line", () => {
+    const [pkg] = buildWakilniPackages(
+      order,
+      [
+        {
+          product_name: "Glow Brush",
+          quantity: 2,
+          color: { id: "c", name: "Rose", hex: "#d48a8a" },
+        },
+      ],
+      58,
+    );
+    expect(pkg.name).toBe("Order HB-1042: 2x Glow Brush (Rose)");
+  });
+
   it("caps very long contents lists", () => {
     const items = Array.from({ length: 30 }, (_, i) => ({
       product_name: `Long product name number ${i}`,
