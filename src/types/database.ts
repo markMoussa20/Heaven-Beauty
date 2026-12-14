@@ -668,6 +668,8 @@ export type CountryItemWithProduct = CountryItem & {
   countries: Country;
   /** Attached by withPricing(); absent when prices could not be loaded. */
   pricing?: ItemPricing;
-  /** Set when the product is a bundle; hasChoices means the shopper must pick items on its page. */
-  bundle?: { hasChoices: boolean };
+  /** True when the product has colours the shopper must pick. */
+  hasColors?: boolean;
+  /** Set when the product is a bundle; hasChoices: it has choice parts; needsInput: the shopper must open its page (choices or colours). */
+  bundle?: { hasChoices: boolean; needsInput: boolean };
 };

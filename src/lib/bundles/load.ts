@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
+import { getProductColors } from "@/lib/colors/load";
 import { getPrimaryProductImagePath, getProductImageUrl } from "@/lib/storage/product-images";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -79,6 +80,7 @@ export const getBundleParts = cache(async function getBundleParts(
     .in("product_id", optionProductIds)
     .eq("country_id", countryId);
   const sold = new Map((countryItems ?? []).map((item) => [item.product_id, item]));
+  const colorsByProduct = await getProductColors(optionProductIds, countryId);
 
   for (const part of partRows) {
     const options: BundleOption[] = [...(part.bundle_part_options ?? [])]
@@ -87,14 +89,17 @@ export const getBundleParts = cache(async function getBundleParts(
       .map((option) => {
         const product = option.products as OptionProduct;
         const countryItem = sold.get(product.id);
+        const colors = colorsByProduct.get(product.id);
+        const sellable = Boolean(
+          product.is_active && countryItem && countryItem.is_visible && countryItem.is_out_of_stock !== true,
+        );
         return {
           productId: product.id,
           name: product.name,
           slug: product.slug,
           imageUrl: getProductImageUrl(supabase, getPrimaryProductImagePath(product)),
-          available: Boolean(
-            product.is_active && countryItem && countryItem.is_visible && countryItem.is_out_of_stock !== true,
-          ),
+          available: sellable && (!colors || colors.some((color) => color.available)),
+          ...(colors ? { colors } : {}),
         };
       });
     const list = result.get(part.bundle_product_id) ?? [];

@@ -37,7 +37,7 @@ export const getFeaturedCountryItems = cache(async function getFeaturedCountryIt
     return [];
   }
 
-  return withBundleFlags(await withPricing((data ?? []) as CountryItemWithProduct[]));
+  return withChoiceFlags(await withPricing((data ?? []) as CountryItemWithProduct[]));
 });
 
 export const getVisibleCountryItems = cache(async function getVisibleCountryItems(
@@ -65,36 +65,64 @@ export const getVisibleCountryItems = cache(async function getVisibleCountryItem
     return [];
   }
 
-  return withBundleFlags(await withPricing((data ?? []) as CountryItemWithProduct[]));
+  return withChoiceFlags(await withPricing((data ?? []) as CountryItemWithProduct[]));
 });
 
+type Lookup<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
+
 /**
- * Marks bundles so cards can send shoppers to the product page to choose their
- * items. A database without the bundle tables simply has no bundles.
+ * Marks products with colours and bundles, so cards can send shoppers to the
+ * product page to choose. A database without the colour or bundle tables simply
+ * has neither.
  */
-async function withBundleFlags(items: CountryItemWithProduct[]): Promise<CountryItemWithProduct[]> {
+async function withChoiceFlags(items: CountryItemWithProduct[]): Promise<CountryItemWithProduct[]> {
   const productIds = [...new Set(items.map((item) => item.product_id))];
   if (productIds.length === 0) return items;
   const supabase = await createClient();
-  const { data, error } = await (supabase as unknown as {
-    from: (table: "bundle_parts") => {
-      select: (columns: string) => {
-        in: (column: string, values: string[]) => PromiseLike<{
-          data: Array<{ bundle_product_id: string; kind: string }> | null;
-          error: { message: string } | null;
-        }>;
-      };
+  const db = supabase as unknown as {
+    from: (table: string) => {
+      select: (columns: string) => { in: (column: string, values: string[]) => Lookup<Record<string, unknown>> };
     };
-  })
+  };
+
+  const { data: partData, error: partError } = await db
     .from("bundle_parts")
-    .select("bundle_product_id, kind")
+    .select("bundle_product_id, kind, bundle_part_options(product_id)")
     .in("bundle_product_id", productIds);
-  if (error || !data?.length) return items;
-  const bundles = new Map<string, boolean>();
-  for (const part of data) {
-    bundles.set(part.bundle_product_id, (bundles.get(part.bundle_product_id) ?? false) || part.kind === "choice");
+  const parts = (partError ? [] : (partData ?? [])) as Array<{
+    bundle_product_id: string;
+    kind: string;
+    bundle_part_options: { product_id: string }[] | null;
+  }>;
+
+  const fixedProductIds = parts
+    .filter((part) => part.kind === "fixed")
+    .flatMap((part) => (part.bundle_part_options ?? []).map((option) => option.product_id));
+  const { data: colorData, error: colorError } = await db
+    .from("product_colors")
+    .select("product_id")
+    .in("product_id", [...new Set([...productIds, ...fixedProductIds])]);
+  if (colorError && !/product_colors/.test(colorError.message)) {
+    console.error("Could not load product colours", colorError.message);
   }
-  return items.map((item) =>
-    bundles.has(item.product_id) ? { ...item, bundle: { hasChoices: bundles.get(item.product_id) === true } } : item,
-  );
+  const coloured = new Set((colorError ? [] : (colorData ?? [])).map((row) => String(row.product_id)));
+
+  const bundles = new Map<string, { hasChoices: boolean; needsInput: boolean }>();
+  for (const part of parts) {
+    const flags = bundles.get(part.bundle_product_id) ?? { hasChoices: false, needsInput: false };
+    const choice = part.kind === "choice";
+    const colourFixed = !choice && (part.bundle_part_options ?? []).some((option) => coloured.has(option.product_id));
+    bundles.set(part.bundle_product_id, {
+      hasChoices: flags.hasChoices || choice,
+      needsInput: flags.needsInput || choice || colourFixed,
+    });
+  }
+  if (bundles.size === 0 && coloured.size === 0) return items;
+
+  return items.map((item) => {
+    const bundle = bundles.get(item.product_id);
+    const hasColors = coloured.has(item.product_id);
+    if (!bundle && !hasColors) return item;
+    return { ...item, ...(hasColors ? { hasColors: true } : {}), ...(bundle ? { bundle } : {}) };
+  });
 }
