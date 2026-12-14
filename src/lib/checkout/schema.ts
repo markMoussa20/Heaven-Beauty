@@ -23,6 +23,7 @@ export type CheckoutFieldErrors = Partial<Record<string, string[]>>;
 const bundlePickSchema = z.object({
   partId: z.string().uuid(),
   productId: z.string().uuid(),
+  colorId: z.string().uuid().optional(),
   quantity: z.number().int().min(1).max(MAX_LINE_QUANTITY),
 });
 
@@ -31,6 +32,7 @@ const cartLineSchema = z.object({
   quantity: z.number().int().min(1).max(MAX_LINE_QUANTITY),
   /** Bundles only: the shopper's picks, checked against the bundle on the server. */
   bundlePicks: z.array(bundlePickSchema).max(30).optional(),
+  colorId: z.string().uuid().optional(),
 });
 
 export const checkoutSchema = z.object({

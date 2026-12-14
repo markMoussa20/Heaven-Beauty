@@ -7,6 +7,7 @@ import {
   normalizePicks,
   orderLineName,
   readBundleSnapshot,
+  mergeCheckoutLines,
   needsShopperInput,
   type BundlePart,
 } from "./rules";
@@ -235,5 +236,18 @@ describe("bundles with colours", () => {
     const a = bundleLineKey("ci", [{ partId: "t", productId: "p", colorId: "c-rose", quantity: 1 }]);
     expect(a).toContain("t:p/c-rosex1");
     expect(a).not.toBe(bundleLineKey("ci", [{ partId: "t", productId: "p", colorId: "c-black", quantity: 1 }]));
+  });
+});
+
+describe("mergeCheckoutLines", () => {
+  it("mergeCheckoutLines keeps colours apart", () => {
+    const merged = mergeCheckoutLines([
+      { countryItemId: "ci", quantity: 1, colorId: "c-rose" },
+      { countryItemId: "ci", quantity: 1, colorId: "c-black" },
+      { countryItemId: "ci", quantity: 2, colorId: "c-rose" },
+    ]);
+    expect(merged).toHaveLength(2);
+    expect(merged.find((line) => line.colorId === "c-rose")?.quantity).toBe(3);
+    expect(merged.find((line) => line.colorId === "c-black")?.quantity).toBe(1);
   });
 });

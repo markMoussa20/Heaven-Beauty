@@ -67,10 +67,10 @@ export async function submitCheckout(
     return { ok: false, error: message };
   }
 
-  // Bundles: the picks must match the bundle and be in stock in this country.
+  // Colours must be offered and in stock; bundle picks must match the bundle and be in stock in this country.
   const prepared = await prepareCheckoutLines(parsed.data.countryId, mergedLines);
   if (!prepared.ok) {
-    queueProblemEmail(formData, fingerprint, prepared.message, [{ field: "items", code: "BUNDLE_SELECTION" }]);
+    queueProblemEmail(formData, fingerprint, prepared.message, [{ field: "items", code: prepared.code }]);
     return { ok: false, error: prepared.message };
   }
   const items = prepared.lines;

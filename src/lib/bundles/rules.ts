@@ -74,6 +74,19 @@ export function bundleLineKey(countryItemId: string, picks?: BundlePick[] | null
   return colorId ? `${base}~${colorId}` : base;
 }
 
+export type CheckoutLine = { countryItemId: string; quantity: number; bundlePicks?: BundlePick[]; colorId?: string };
+
+/** Adds up lines with the same product, picks and colour. */
+export function mergeCheckoutLines(lines: CheckoutLine[]) {
+  const merged = new Map<string, CheckoutLine>();
+  for (const line of lines) {
+    const key = bundleLineKey(line.countryItemId, line.bundlePicks, line.colorId);
+    const existing = merged.get(key);
+    merged.set(key, { ...line, quantity: (existing?.quantity ?? 0) + line.quantity });
+  }
+  return [...merged.values()];
+}
+
 export function pickedCount(part: BundlePart, picks: BundlePick[]) {
   return picks.filter((pick) => pick.partId === part.id).reduce((sum, pick) => sum + pick.quantity, 0);
 }

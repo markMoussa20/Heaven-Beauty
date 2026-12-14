@@ -2,10 +2,14 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 
-import { getBundleParts } from "./load";
-import { bundleLineKey, checkPicks, type BundlePick, type BundleSnapshotItem } from "./rules";
+import { getProductColors } from "@/lib/colors/load";
+import { checkColor, type ColorSnapshot } from "@/lib/colors/rules";
 
-export type CheckoutLine = { countryItemId: string; quantity: number; bundlePicks?: BundlePick[] };
+import { getBundleParts } from "./load";
+import { checkPicks, mergeCheckoutLines, type BundleSnapshotItem, type CheckoutLine } from "./rules";
+
+export { mergeCheckoutLines };
+export type { CheckoutLine };
 
 export type PreparedLine = {
   countryItemId: string;
@@ -13,18 +17,8 @@ export type PreparedLine = {
   quantity: number;
   qty: number;
   bundleSelection?: BundleSnapshotItem[];
+  color?: ColorSnapshot;
 };
-
-/** Adds up lines with the same product and the same picks. */
-export function mergeCheckoutLines(lines: CheckoutLine[]) {
-  const merged = new Map<string, CheckoutLine>();
-  for (const line of lines) {
-    const key = bundleLineKey(line.countryItemId, line.bundlePicks);
-    const existing = merged.get(key);
-    merged.set(key, { ...line, quantity: (existing?.quantity ?? 0) + line.quantity });
-  }
-  return [...merged.values()];
-}
 
 /**
  * Checks every bundle line against the bundle as the admin set it up and the
@@ -34,7 +28,7 @@ export function mergeCheckoutLines(lines: CheckoutLine[]) {
 export async function prepareCheckoutLines(
   countryId: string,
   lines: CheckoutLine[],
-): Promise<{ ok: true; lines: PreparedLine[] } | { ok: false; message: string }> {
+): Promise<{ ok: true; lines: PreparedLine[] } | { ok: false; message: string; code: "BUNDLE_SELECTION" | "COLOR_SELECTION" }> {
   const supabase = createAdminClient() as unknown as {
     from: (table: "country_items") => {
       select: (columns: string) => {
@@ -51,10 +45,11 @@ export async function prepareCheckoutLines(
     .select("id, product_id, products(name)")
     .in("id", ids);
   const byId = new Map((countryItems ?? []).map((item) => [item.id, item]));
-  const bundles = await getBundleParts(
-    (countryItems ?? []).map((item) => item.product_id),
-    countryId,
-  );
+  const productIds = (countryItems ?? []).map((item) => item.product_id);
+  const [bundles, colors] = await Promise.all([
+    getBundleParts(productIds, countryId),
+    getProductColors(productIds, countryId),
+  ]);
 
   const prepared: PreparedLine[] = [];
   for (const line of lines) {
@@ -65,15 +60,24 @@ export async function prepareCheckoutLines(
       qty: line.quantity,
     };
     const countryItem = byId.get(line.countryItemId);
-    const parts = countryItem ? bundles.get(countryItem.product_id) : undefined;
-    if (!parts?.length) {
-      // place_order_v2 reports an unknown item itself.
+    // place_order_v2 reports an unknown item itself.
+    if (!countryItem) {
       prepared.push(base);
       continue;
     }
-    const check = checkPicks(countryItem?.products?.name ?? "This bundle", parts, line.bundlePicks ?? []);
-    if (!check.ok) return { ok: false, message: check.message };
-    prepared.push({ ...base, bundleSelection: check.snapshot });
+    const productName = countryItem.products?.name ?? "This product";
+    const colorCheck = checkColor(productName, colors.get(countryItem.product_id) ?? [], line.colorId);
+    if (!colorCheck.ok) return { ok: false, message: colorCheck.message, code: "COLOR_SELECTION" };
+    const withColor = colorCheck.color ? { ...base, color: colorCheck.color } : base;
+
+    const parts = bundles.get(countryItem.product_id);
+    if (!parts?.length) {
+      prepared.push(withColor);
+      continue;
+    }
+    const check = checkPicks(countryItem.products?.name ?? "This bundle", parts, line.bundlePicks ?? []);
+    if (!check.ok) return { ok: false, message: check.message, code: "BUNDLE_SELECTION" };
+    prepared.push({ ...withColor, bundleSelection: check.snapshot });
   }
   return { ok: true, lines: prepared };
 }
