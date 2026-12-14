@@ -7,6 +7,7 @@ import { CountryItemForm } from "@/components/admin/forms/CountryItemForm";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { deleteRow } from "@/lib/admin/actions";
 import { getOptions, listRows, type AdminRow } from "@/lib/admin/data";
+import { isMissingTable, soldOutKey } from "@/lib/colors/rules";
 import { isSoldOut } from "@/lib/stock";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCountryItemPrices } from "@/lib/discounts/storefront";
@@ -218,7 +219,7 @@ type ItemColor = { id: string; name: string; hex: string; soldOut: boolean };
 type ColorLoadDb = {
   from: (table: string) => {
     select: (columns: string) => {
-      in: (column: string, values: string[]) => PromiseLike<{ data: Record<string, string>[] | null; error: { message: string } | null }>;
+      in: (column: string, values: string[]) => PromiseLike<{ data: Record<string, string>[] | null; error: { code?: string; message: string } | null }>;
     };
   };
 };
@@ -235,7 +236,7 @@ async function loadItemColors(rows: CountryItemRow[]) {
     .select("id, product_id, name, hex, sort_order")
     .in("product_id", productIds);
   if (error) {
-    if (!/product_colors/.test(error.message)) console.error("Could not load product colours", error.message);
+    if (!isMissingTable(error, "product_colors")) console.error("Could not load product colours", error.message);
     return result;
   }
   if (!colorRows?.length) return result;
@@ -246,10 +247,10 @@ async function loadItemColors(rows: CountryItemRow[]) {
     .in("country_item_id", rows.map((row) => row.id));
   if (soldError) {
     // Without the real sold-out state, showing switches would let a save overwrite it.
-    if (!/country_item_color_sold_out/.test(soldError.message)) console.error("Could not load sold-out colours", soldError.message);
+    if (!isMissingTable(soldError, "country_item_color_sold_out")) console.error("Could not load sold-out colours", soldError.message);
     return result;
   }
-  const sold = new Set((soldRows ?? []).map((row) => `${row.country_item_id}:${row.color_id}`));
+  const sold = new Set((soldRows ?? []).map((row) => soldOutKey(row.country_item_id, row.color_id)));
 
   const sorted = [...colorRows].sort(
     (a, b) => Number(a.sort_order) - Number(b.sort_order) || a.name.localeCompare(b.name),
@@ -257,7 +258,7 @@ async function loadItemColors(rows: CountryItemRow[]) {
   for (const row of rows) {
     const colors = sorted
       .filter((color) => color.product_id === row.product_id)
-      .map((color) => ({ id: color.id, name: color.name, hex: color.hex, soldOut: sold.has(`${row.id}:${color.id}`) }));
+      .map((color) => ({ id: color.id, name: color.name, hex: color.hex, soldOut: sold.has(soldOutKey(row.id, color.id)) }));
     if (colors.length) result.set(row.id, colors);
   }
   return result;

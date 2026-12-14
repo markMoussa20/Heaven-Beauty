@@ -56,3 +56,42 @@ export function normalizeHex(value: string): string | null {
   const digits = match[1].toLowerCase();
   return `#${digits.length === 3 ? [...digits].map((digit) => digit + digit).join("") : digits}`;
 }
+
+/**
+ * True when a query failed only because `table` does not exist yet (the colour
+ * migration has not been run). Any other error is a real failure.
+ */
+export function isMissingTable(error: { code?: string | null; message: string } | null | undefined, table: string) {
+  if (!error) return false;
+  if (error.code) return error.code === "PGRST205" || error.code === "42P01";
+  return /Could not find the table|does not exist/.test(error.message) && error.message.includes(table);
+}
+
+/** A colour is sold out per country item. */
+export function soldOutKey(countryItemId: string, colorId: string) {
+  return `${countryItemId}:${colorId}`;
+}
+
+export type ColorStock = {
+  colorIdsByProduct: Map<string, string[]>;
+  /** The product's country item in the shopper's country. */
+  countryItemIdByProduct: Map<string, string>;
+  /** soldOutKey of every sold-out colour. */
+  soldOut: Set<string>;
+};
+
+function everyColorSoldOut(productId: string, stock: ColorStock) {
+  const colorIds = stock.colorIdsByProduct.get(productId);
+  const countryItemId = stock.countryItemIdByProduct.get(productId);
+  if (!colorIds?.length || !countryItemId) return false;
+  return colorIds.every((colorId) => stock.soldOut.has(soldOutKey(countryItemId, colorId)));
+}
+
+/**
+ * True when a product card must show sold out because of colours: every colour
+ * of the product is sold out, or, for a bundle, every colour of one of its
+ * fixed items.
+ */
+export function colorsSoldOutOnCard(productId: string, fixedProductIds: string[], stock: ColorStock) {
+  return [productId, ...fixedProductIds].some((id) => everyColorSoldOut(id, stock));
+}

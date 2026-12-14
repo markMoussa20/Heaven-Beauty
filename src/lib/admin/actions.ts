@@ -9,6 +9,7 @@ import { uploadCategoryImage } from "@/lib/admin/category-images";
 import { uploadProductImage } from "@/lib/admin/product-images";
 import { uploadPublicPageImage } from "@/lib/admin/public-page-images";
 import { planSoldOutSync } from "@/lib/admin/sold-out-plan";
+import { isMissingTable } from "@/lib/colors/rules";
 import { isOrderStatus } from "@/lib/orders/statuses";
 import { isValidTimeZone } from "@/lib/promo-banners/schedule";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -558,7 +559,7 @@ export async function saveShippingZone(id: string | null, _: AdminActionState, f
   return upsertRecord({ table: "shipping_zones", id, payload, path: "/admin/shipping" });
 }
 
-type SyncError = { message: string } | null;
+type SyncError = { code?: string; message: string } | null;
 type ColorSyncDb = {
   from: (table: string) => {
     select: (columns: string) => {
@@ -571,8 +572,6 @@ type ColorSyncDb = {
   };
 };
 
-const COLOR_TABLES = /product_colors|country_item_color_sold_out/;
-
 /**
  * Makes the item's sold-out colours match the form. Colours are validated against the item's
  * stored product. Adds before removing so a failure never wipes flags. Returns an error message,
@@ -580,24 +579,25 @@ const COLOR_TABLES = /product_colors|country_item_color_sold_out/;
  */
 async function syncSoldOutColors(countryItemId: string, formData: FormData): Promise<string | null> {
   const db = createAdminClient() as unknown as ColorSyncDb;
-  const fail = (error: SyncError) => {
-    if (!error || COLOR_TABLES.test(error.message)) return null;
-    console.error("Could not save sold-out colours", error.message);
+  /** Null (nothing to save) only when `table` is a colour table that does not exist yet. */
+  const fail = (error: SyncError, table?: string) => {
+    if (table && isMissingTable(error, table)) return null;
+    console.error("Could not save sold-out colours", error?.message);
     return "The sold-out colours could not be saved. Please try again.";
   };
 
   const { data: itemRows, error: itemError } = await db.from("country_items").select("product_id").eq("id", countryItemId);
-  if (itemError) return fail(itemError) ?? null;
+  if (itemError) return fail(itemError);
   const productId = itemRows?.[0]?.product_id;
   if (!productId) return null;
 
   const { data: colorRows, error: colorError } = await db.from("product_colors").select("id").eq("product_id", productId);
-  if (colorError) return fail(colorError);
+  if (colorError) return fail(colorError, "product_colors");
   const { data: soldRows, error: soldError } = await db
     .from("country_item_color_sold_out")
     .select("color_id")
     .eq("country_item_id", countryItemId);
-  if (soldError) return fail(soldError);
+  if (soldError) return fail(soldError, "country_item_color_sold_out");
 
   const plan = planSoldOutSync(
     (colorRows ?? []).map((row) => row.id),
@@ -608,7 +608,7 @@ async function syncSoldOutColors(countryItemId: string, formData: FormData): Pro
     const { error } = await db
       .from("country_item_color_sold_out")
       .insert(plan.insert.map((colorId) => ({ country_item_id: countryItemId, color_id: colorId })));
-    if (error) return fail(error) ?? "The sold-out colours could not be saved. Please try again.";
+    if (error) return fail(error);
   }
   if (plan.remove.length) {
     const { error } = await db
@@ -616,7 +616,7 @@ async function syncSoldOutColors(countryItemId: string, formData: FormData): Pro
       .delete()
       .eq("country_item_id", countryItemId)
       .in("color_id", plan.remove);
-    if (error) return fail(error) ?? "The sold-out colours could not be saved. Please try again.";
+    if (error) return fail(error);
   }
   return null;
 }

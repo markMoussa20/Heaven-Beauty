@@ -672,4 +672,6 @@ export type CountryItemWithProduct = CountryItem & {
   hasColors?: boolean;
   /** Set when the product is a bundle; hasChoices: it has choice parts; needsInput: the shopper must open its page (choices or colours). */
   bundle?: { hasChoices: boolean; needsInput: boolean };
+  /** True when every colour of the product, or of one of its fixed bundle items, is sold out in this country. */
+  colorsSoldOut?: boolean;
 };

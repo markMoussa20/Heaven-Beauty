@@ -4,20 +4,21 @@ import { cache } from "react";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 
-import type { ProductColor } from "./rules";
+import { isMissingTable, soldOutKey, type ProductColor } from "./rules";
 
 type ColorRow = { id: string; product_id: string; name: string; hex: string; sort_order: number };
 type CountryItemRow = { id: string; product_id: string; is_visible: boolean | null; is_out_of_stock?: boolean | null };
 type SoldOutRow = { country_item_id: string; color_id: string };
 
-type Query<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
-
-const MISSING_TABLE = /product_colors|country_item_color_sold_out/;
+type QueryError = { code?: string | null; message: string } | null;
+type Query<T> = PromiseLike<{ data: T[] | null; error: QueryError }>;
 
 /**
  * The colours of each product among `productIds`, with every colour marked
  * available or not for this country. Products without colours are absent from
- * the map. Fails soft (empty map) on a database without the colour tables.
+ * the map. Fails soft (empty map) on a database without the colour tables. If
+ * the sold-out colours cannot be read for any other reason, every colour is
+ * marked unavailable, so checkout never sells a colour that may be sold out.
  */
 export const getProductColors = cache(async function getProductColors(
   productIds: string[],
@@ -44,7 +45,7 @@ export const getProductColors = cache(async function getProductColors(
     .in("product_id", ids)
     .order("sort_order", { ascending: true });
   if (error) {
-    if (!MISSING_TABLE.test(error.message)) console.error("Could not load product colours", error.message);
+    if (!isMissingTable(error, "product_colors")) console.error("Could not load product colours", error.message);
     return result;
   }
   if (!colorRows?.length) return result;
@@ -58,29 +59,31 @@ export const getProductColors = cache(async function getProductColors(
   const sellable = new Map(
     (countryItems ?? [])
       .filter((item) => item.is_visible && item.is_out_of_stock !== true)
-      .map((item) => [item.id, item.product_id]),
+      .map((item) => [item.product_id, item.id]),
   );
 
   const soldOut = new Set<string>();
+  let soldOutUnknown = false;
   if (sellable.size > 0) {
     const { data: soldRows, error: soldError } = await db
       .from("country_item_color_sold_out")
       .select("country_item_id, color_id")
-      .in("country_item_id", [...sellable.keys()]);
-    if (soldError && !MISSING_TABLE.test(soldError.message)) {
+      .in("country_item_id", [...sellable.values()]);
+    if (soldError && !isMissingTable(soldError, "country_item_color_sold_out")) {
       console.error("Could not load sold-out colours", soldError.message);
+      soldOutUnknown = true;
     }
-    for (const row of soldRows ?? []) soldOut.add(row.color_id);
+    for (const row of soldRows ?? []) soldOut.add(soldOutKey(row.country_item_id, row.color_id));
   }
-  const sellableProducts = new Set(sellable.values());
 
   for (const row of colorRows) {
+    const countryItemId = sellable.get(row.product_id);
     const list = result.get(row.product_id) ?? [];
     list.push({
       id: row.id,
       name: row.name,
       hex: row.hex,
-      available: sellableProducts.has(row.product_id) && !soldOut.has(row.id),
+      available: countryItemId !== undefined && !soldOutUnknown && !soldOut.has(soldOutKey(countryItemId, row.id)),
     });
     result.set(row.product_id, list);
   }

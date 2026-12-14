@@ -45,7 +45,7 @@ export function ProductCard({
   );
   const productHref = product.slug ? `/product/${encodeURIComponent(product.slug)}` : null;
   const isDialog = variant === "dialog";
-  const soldOut = isSoldOut(item);
+  const soldOut = isSoldOut(item) || item.colorsSoldOut === true;
 
   const handleAddToCart = () => {
     if (soldOut) return;
