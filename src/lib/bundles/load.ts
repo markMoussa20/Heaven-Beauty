@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { getProductColors } from "@/lib/colors/load";
+import { isSoldOut } from "@/lib/stock";
 import { getPrimaryProductImagePath, getProductImageUrl } from "@/lib/storage/product-images";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -28,7 +29,12 @@ type PartRow = {
   bundle_part_options: { product_id: string; sort_order: number; products: OptionProduct | null }[] | null;
 };
 
-type CountryItemRow = { product_id: string; is_visible: boolean | null; is_out_of_stock?: boolean | null };
+type CountryItemRow = {
+  product_id: string;
+  is_visible: boolean | null;
+  is_out_of_stock?: boolean | null;
+  stock_quantity?: number | null;
+};
 
 type Query<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
 
@@ -91,7 +97,7 @@ export const getBundleParts = cache(async function getBundleParts(
         const countryItem = sold.get(product.id);
         const colors = colorsByProduct.get(product.id);
         const sellable = Boolean(
-          product.is_active && countryItem && countryItem.is_visible && countryItem.is_out_of_stock !== true,
+          product.is_active && countryItem && countryItem.is_visible && !isSoldOut(countryItem),
         );
         return {
           productId: product.id,

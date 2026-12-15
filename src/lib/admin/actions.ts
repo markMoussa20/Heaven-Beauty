@@ -627,12 +627,15 @@ export async function saveCountryItem(id: string | null, _: AdminActionState, fo
     country_id: z.string().min(1),
     product_id: z.string().min(1),
     price: z.number().min(0),
+    // Blank means stock is not tracked; checkout counts a number down per order.
+    stock_quantity: z.number().int().min(0).nullable(),
   });
   const payload = payloadFrom(formData, [
     "country_id",
     "product_id",
     "country_sku",
     "price",
+    "stock_quantity",
     "is_out_of_stock",
     "is_visible",
     "is_featured",
@@ -640,7 +643,7 @@ export async function saveCountryItem(id: string | null, _: AdminActionState, fo
     "sort_order",
   ]);
   const parsed = schema.safeParse(payload);
-  if (!parsed.success) return { ok: false as const, message: "Check the country, product, and price values.", fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  if (!parsed.success) return { ok: false as const, message: "Check the country, product, price, and stock values.", fieldErrors: z.flattenError(parsed.error).fieldErrors };
   const requestedReturnPath = String(formData.get("return_to") ?? "");
   const countryItemsPath = "/admin/country-items";
   const returnPath =

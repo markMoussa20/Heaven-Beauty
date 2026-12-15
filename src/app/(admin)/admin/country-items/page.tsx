@@ -325,7 +325,16 @@ function CountryItemCard({
           <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
             <Metric label="Current price" value={price} />
             <Metric label="Price now" value={priceNow} />
-            <Metric label="Stock" value={isSoldOut(item) ? "Out of stock" : "In stock"} />
+            <Metric
+              label="Stock"
+              value={
+                isSoldOut(item)
+                  ? "Out of stock"
+                  : item.stock_quantity == null
+                    ? "In stock"
+                    : `${item.stock_quantity} in stock`
+              }
+            />
             <Metric label="Sort" value={String(item.sort_order ?? "-")} />
           </div>
 

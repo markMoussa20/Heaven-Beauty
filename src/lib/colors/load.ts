@@ -2,12 +2,19 @@ import "server-only";
 
 import { cache } from "react";
 
+import { isSoldOut } from "@/lib/stock";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 import { isMissingTable, soldOutKey, type ProductColor } from "./rules";
 
 type ColorRow = { id: string; product_id: string; name: string; hex: string; sort_order: number };
-type CountryItemRow = { id: string; product_id: string; is_visible: boolean | null; is_out_of_stock?: boolean | null };
+type CountryItemRow = {
+  id: string;
+  product_id: string;
+  is_visible: boolean | null;
+  is_out_of_stock?: boolean | null;
+  stock_quantity?: number | null;
+};
 type SoldOutRow = { country_item_id: string; color_id: string };
 
 type QueryError = { code?: string | null; message: string } | null;
@@ -53,12 +60,12 @@ export const getProductColors = cache(async function getProductColors(
   const colorProductIds = [...new Set(colorRows.map((row) => row.product_id))];
   const { data: countryItems } = await db
     .from("country_items")
-    .select("id, product_id, is_visible, is_out_of_stock")
+    .select("id, product_id, is_visible, is_out_of_stock, stock_quantity")
     .in("product_id", colorProductIds)
     .eq("country_id", countryId);
   const sellable = new Map(
     (countryItems ?? [])
-      .filter((item) => item.is_visible && item.is_out_of_stock !== true)
+      .filter((item) => item.is_visible && !isSoldOut(item))
       .map((item) => [item.product_id, item.id]),
   );
 

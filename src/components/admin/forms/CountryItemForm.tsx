@@ -54,7 +54,7 @@ export function CountryItemForm({
         </AdminFormField>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-3">
         <AdminFormField label="Price" hint="Regular selling price.">
           <input
             className="h-11 rounded-md border border-zinc-300 px-3"
@@ -64,6 +64,16 @@ export function CountryItemForm({
             placeholder="0.00"
             required
             step="0.01"
+            type="number"
+          />
+        </AdminFormField>
+        <AdminFormField label="Stock quantity">
+          <input
+            className="h-11 rounded-md border border-zinc-300 px-3"
+            defaultValue={item?.stock_quantity == null ? "" : String(item.stock_quantity)}
+            min="0"
+            name="stock_quantity"
+            step="1"
             type="number"
           />
         </AdminFormField>

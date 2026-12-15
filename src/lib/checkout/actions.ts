@@ -14,7 +14,7 @@ import {
 import { mergeCheckoutLines, prepareCheckoutLines } from "@/lib/bundles/checkout";
 import { finalizeOrder } from "@/lib/checkout/finalize";
 import { isCardPaymentEnabled } from "@/lib/payments/areeba/config";
-import { outOfStockMessage } from "@/lib/stock";
+import { isSoldOut, outOfStockMessage } from "@/lib/stock";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type CheckoutState =
@@ -235,9 +235,10 @@ function validationProblems(issues: { path: string; code: string }[]): CheckoutP
 }
 
 /**
- * Names of cart products staff marked out of stock. Fails open: if the lookup
- * errors (for example before migration 202612030001 adds the column), the
- * order goes ahead as it did before this check existed.
+ * Names of cart products that are out of stock: ticked by staff, or with a
+ * tracked stock count at 0. Fails open: if the lookup errors (for example
+ * before migration 202612030001 adds the column), the order goes ahead as it
+ * did before this check existed.
  */
 async function findOutOfStockProducts(
   supabase: ReturnType<typeof createAdminClient>,
@@ -246,30 +247,34 @@ async function findOutOfStockProducts(
   const query = supabase as unknown as {
     from: (table: "country_items") => {
       select: (columns: string) => {
-        in: (column: string, values: string[]) => {
-          eq: (
-            column: string,
-            value: boolean,
-          ) => PromiseLike<{
-            data: { id: string; products?: { name?: string | null } | null }[] | null;
-            error: { message: string } | null;
-          }>;
-        };
+        in: (
+          column: string,
+          values: string[],
+        ) => PromiseLike<{
+          data:
+            | {
+                id: string;
+                is_out_of_stock: boolean | null;
+                stock_quantity: number | null;
+                products?: { name?: string | null } | null;
+              }[]
+            | null;
+          error: { message: string } | null;
+        }>;
       };
     };
   };
   const { data, error } = await query
     .from("country_items")
-    .select("id, products(name)")
-    .in("id", countryItemIds)
-    .eq("is_out_of_stock", true);
+    .select("id, is_out_of_stock, stock_quantity, products(name)")
+    .in("id", countryItemIds);
 
   if (error) {
     console.error("Out-of-stock check skipped", { message: error.message });
     return [];
   }
 
-  return (data ?? []).map((row) => row.products?.name || "One of your items");
+  return (data ?? []).filter(isSoldOut).map((row) => row.products?.name || "One of your items");
 }
 
 const ORDER_ERROR_CODES = [
