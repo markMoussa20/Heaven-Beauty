@@ -54,7 +54,7 @@ export function CountryItemForm({
         </AdminFormField>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid items-start gap-4 md:grid-cols-3">
         <AdminFormField label="Price" hint="Regular selling price.">
           <input
             className="h-11 rounded-md border border-zinc-300 px-3"
