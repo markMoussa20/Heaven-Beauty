@@ -89,7 +89,7 @@ function PartForm({
   submitLabel: string;
 }) {
   const selected = new Set((part?.bundle_part_options ?? []).map((option) => option.product_id));
-  const field = "h-10 rounded-md border border-zinc-300 px-3 text-sm";
+  const field = "h-10 w-full min-w-0 rounded-md border border-zinc-300 px-3 text-sm";
   return (
     <form action={action} className="grid gap-4 p-4">
       <div className="grid gap-3 sm:grid-cols-[180px_1fr_120px_100px]">
