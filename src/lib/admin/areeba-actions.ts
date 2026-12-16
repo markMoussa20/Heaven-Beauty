@@ -13,6 +13,7 @@ import {
   sessionRequestBody,
   type SessionRequest,
 } from "@/lib/payments/areeba/client";
+import { formatAreebaAmount } from "@/lib/payments/areeba/amount";
 import { getAreebaAccount } from "@/lib/payments/areeba/config";
 import { logPaymentAttempt } from "@/lib/payments/areeba/log";
 import { summarizeSessionJwt } from "@/lib/payments/areeba/sanitize";
@@ -82,7 +83,7 @@ async function countryCurrency(countryCode: string) {
 }
 
 /**
- * Asks areeba for a card form session worth 1.00 in the country's currency,
+ * Asks areeba for a card form session worth 1 unit of the country's currency,
  * exactly as checkout does, then searches Transaction Search for that test
  * reference. Nothing is charged: a session only prepares the form. Success
  * proves the keys, the signature, that Unified Checkout is enabled, and that
@@ -101,7 +102,7 @@ export async function testAreebaConnection(countryCode: string, settingsId: stri
     const request: SessionRequest = {
       targetOrigin: await testOrigin(),
       country: countryCode,
-      totalAmount: "1.00",
+      totalAmount: formatAreebaAmount(1, currency),
       currency,
       reference: `HB-CONNECTION-TEST-${Date.now()}`,
     };
@@ -117,7 +118,7 @@ export async function testAreebaConnection(countryCode: string, settingsId: stri
         environment: account.environment,
         httpStatus: session.status,
         durationMs: session.durationMs,
-        amount: "1.00",
+        amount: 1,
         currency,
         message,
         request: { method: "POST", path: "/uc/v1/sessions", body: sessionRequestBody(request) },

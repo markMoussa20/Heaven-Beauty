@@ -34,7 +34,7 @@ form is areeba's own frame, so card numbers never reach our server.
   - **Merchant ID**, **Key ID** and **Secret key** from areeba's email. The
     secret goes into Supabase Vault and is never shown again; leave it blank to
     keep the saved one.
-  - **Test connection** asks areeba for a card form session worth 1.00 in the
+  - **Test connection** asks areeba for a card form session worth 1 unit of the
     country's currency, exactly as checkout does, then checks that
     Transaction Search answers (needed to find a payment whose confirmation
     was lost). Nothing is charged.

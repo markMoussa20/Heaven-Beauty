@@ -25,6 +25,7 @@ import {
   sessionRequestBody,
   type SessionRequest,
 } from "@/lib/payments/areeba/client";
+import { formatAreebaAmount } from "@/lib/payments/areeba/amount";
 import { getAreebaAccount, type AreebaAccount } from "@/lib/payments/areeba/config";
 import { logPaymentAttempt } from "@/lib/payments/areeba/log";
 import { summarizeSessionJwt } from "@/lib/payments/areeba/sanitize";
@@ -146,7 +147,7 @@ export async function startCardPayment(orderId: string): Promise<CardSessionResu
   const request: SessionRequest = {
     targetOrigin,
     country: order.countries?.code ?? "LB",
-    totalAmount: Number(order.total ?? 0).toFixed(2),
+    totalAmount: formatAreebaAmount(Number(order.total ?? 0), order.currency_code ?? "USD"),
     currency: order.currency_code ?? "USD",
     reference: order.order_number ?? order.id,
     billTo: {
