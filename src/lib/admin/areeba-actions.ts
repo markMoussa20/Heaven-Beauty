@@ -223,14 +223,17 @@ export async function checkCardPaymentWithAreeba(orderId: string) {
 }
 
 /**
- * Run by the admin orders list once it has loaded: card orders whose card
+ * Run by the admin dashboard and orders list once loaded: card orders whose card
  * form opened but whose payment was never confirmed are checked with areeba
  * (each at most three times), so a lost confirmation is found without anyone
- * asking. Returns how many changed, so the list can refresh.
+ * asking. Returns how many changed, so the page can refresh.
  */
 export async function checkUnconfirmedCardOrders() {
   await requireAdmin();
   const counts = await sweepUnconfirmedCardOrders((code) => getAreebaAccount(code, { includeDisabled: true }));
-  if (counts.paid || counts.flagged) revalidatePath("/admin/orders");
+  if (counts.paid || counts.flagged) {
+    revalidatePath("/admin/orders");
+    revalidatePath("/admin/dashboard");
+  }
   return counts.paid + counts.flagged;
 }

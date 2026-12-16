@@ -72,7 +72,7 @@ order's last payment problem.
   minutes of the last form it looks three times, because a charge reaches
   Transaction Search a few seconds late. A known decline needs no lookup.
 - **Admin**: an unpaid card order has a **Check with areeba** button. Opening
-  the orders list also checks unconfirmed card orders from the last three days,
+  the dashboard or the orders list also checks unconfirmed card orders from the last three days,
   each at most three times (2 minutes, 1 hour and 1 day after its card form).
   A payment found this way goes through the same steps as a normal one: order
   emails, Wakilni booking, **$0 to collect**.

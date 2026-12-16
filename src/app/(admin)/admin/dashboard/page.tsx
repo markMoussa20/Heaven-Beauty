@@ -1,5 +1,6 @@
 import { DashboardCharts } from "@/components/admin/DashboardCharts";
 import { DashboardRangePicker } from "@/components/admin/DashboardRangePicker";
+import { UnconfirmedCardCheck } from "@/components/admin/UnconfirmedCardCheck";
 import { getDashboardAnalytics } from "@/lib/admin/dashboard-analytics";
 
 export const metadata = { title: "Dashboard" };
@@ -14,6 +15,7 @@ export default async function AdminDashboardPage({
 
   return (
     <div className="space-y-6">
+      <UnconfirmedCardCheck />
       <div>
         <h1 className="text-2xl font-semibold text-zinc-950">Dashboard</h1>
         <p className="mt-1 text-sm text-zinc-500">
