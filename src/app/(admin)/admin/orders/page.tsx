@@ -7,6 +7,7 @@ import { ExportButton } from "@/components/admin/ExportButton";
 import { LocalDateTime } from "@/components/admin/LocalDateTime";
 import { SearchForm } from "@/components/admin/SearchForm";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { UnconfirmedCardCheck } from "@/components/admin/UnconfirmedCardCheck";
 import { getOptions, listRows, type AdminRow } from "@/lib/admin/data";
 import {
   ORDER_STATUSES,
@@ -52,6 +53,7 @@ export default async function AdminOrdersPage({
 
   return (
     <div className="space-y-6">
+      <UnconfirmedCardCheck />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <AdminPageHeader title="Orders" description="View orders and update statuses. Financial totals are read-only." />
         <ExportButton

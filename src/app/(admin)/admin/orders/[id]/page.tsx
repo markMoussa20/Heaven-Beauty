@@ -3,7 +3,9 @@ import { ErrorMessage } from "@/components/admin/ErrorMessage";
 import { LocalDateTime } from "@/components/admin/LocalDateTime";
 import { PaymentAttemptLog } from "@/components/admin/PaymentAttemptLog";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { retryWakilniOrder, updateOrderStatus } from "@/lib/admin/actions";
+import { checkCardPaymentWithAreeba } from "@/lib/admin/areeba-actions";
 import { getRow, listRows, type AdminRow } from "@/lib/admin/data";
 import { formatPrice } from "@/lib/pricing";
 import {
@@ -260,6 +262,22 @@ function PaymentSection({ order }: { order: Order }) {
         <p className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
           Not paid. The customer chose card payment but did not complete it, so this order was not sent to
           Wakilni and no order emails went out. Do not ship it unless the customer pays.
+        </p>
+      ) : null}
+      {isUnpaidCardOrder(order) ? (
+        <form action={checkCardPaymentWithAreeba.bind(null, order.id)} className="mt-3">
+          <SubmitButton
+            className="rounded-md bg-zinc-950 px-4 py-2 text-sm font-semibold text-white"
+            pendingLabel="Checking..."
+          >
+            Check with areeba
+          </SubmitButton>
+        </form>
+      ) : null}
+      {Array.isArray(details.extraCharges) && details.extraCharges.length > 0 ? (
+        <p className="mt-3 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
+          areeba approved more than one payment for this order ({details.extraCharges.map(String).join(", ")}).
+          Refund the extra charge in the areeba portal.
         </p>
       ) : null}
       <dl className="mt-3 grid gap-3 text-sm md:grid-cols-3">

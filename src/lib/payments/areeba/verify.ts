@@ -58,7 +58,7 @@ export type PaymentDetails = {
   approvalCode: string | null;
   cardType: string | null;
   cardSuffix: string | null;
-  verifiedWith: "result_jwt" | "result_jwt+transaction_search";
+  verifiedWith: "result_jwt" | "result_jwt+transaction_search" | "transaction_search_lookup";
 };
 
 const PAID_STATUSES = new Set(["AUTHORIZED", "CAPTURED", "SETTLED", "TRANSMITTED", "PENDING"]);
@@ -145,7 +145,7 @@ export function evaluatePayment({
   };
 }
 
-function pick(source: unknown, ...paths: string[][]): unknown {
+export function pick(source: unknown, ...paths: string[][]): unknown {
   for (const path of paths) {
     let value: unknown = source;
     for (const key of path) {
@@ -156,11 +156,11 @@ function pick(source: unknown, ...paths: string[][]): unknown {
   return undefined;
 }
 
-function str(value: unknown) {
+export function str(value: unknown) {
   return value === undefined ? null : String(value);
 }
 
-function toCents(value: unknown) {
+export function toCents(value: unknown) {
   const amount = Number(value);
   return Number.isFinite(amount) ? Math.round(amount * 100) : NaN;
 }

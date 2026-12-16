@@ -4,6 +4,18 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
+import {
+  about,
+  unsettledCardSession,
+  loadCardOrder,
+  loadOrder,
+  markOrderPaid,
+  PAYABLE_STATUSES,
+  recoverCardPayment,
+  updatePayableOrder,
+  type CardOrder,
+  type RecoveryTrigger,
+} from "@/lib/checkout/card-orders";
 import { finalizeOrder } from "@/lib/checkout/finalize";
 import {
   AreebaApiError,
@@ -14,95 +26,48 @@ import {
   type SessionRequest,
 } from "@/lib/payments/areeba/client";
 import { getAreebaAccount, type AreebaAccount } from "@/lib/payments/areeba/config";
-import { logPaymentAttempt, type PaymentLogEntry } from "@/lib/payments/areeba/log";
+import { logPaymentAttempt } from "@/lib/payments/areeba/log";
 import { summarizeSessionJwt } from "@/lib/payments/areeba/sanitize";
 import { decodeJwt, evaluatePayment, hasValidSignature } from "@/lib/payments/areeba/verify";
-import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * Card payment for an order that checkout created with payment_method CARD.
  * The order id is the shopper's capability: it is a random UUID only the
  * browser that placed the order has seen. Every call to areeba, and each step
  * of deciding whether the order is paid, goes to the payment log.
+ *
+ * A charge can happen without our page hearing about it (tab closed, phone
+ * lost signal). So before a second card form opens, before a switch to cash,
+ * and when the shopper comes back, areeba is asked whether the order was
+ * already paid: the shopper must never be charged twice.
  */
 
-type CardOrder = {
-  id: string;
-  order_number: string | null;
-  total: number | string | null;
-  currency_code: string | null;
-  customer_name: string | null;
-  customer_email: string | null;
-  customer_phone: string | null;
-  address_line: string | null;
-  city: string | null;
-  payment_method: string | null;
-  payment_status: string | null;
-  public_tracking_token: string | null;
-  countries: { code: string | null } | null;
-};
+export type FinishedOrder = { orderNumber: string; trackingToken?: string; total: number; paidByCard: boolean };
 
-export type CardSessionResult = { ok: true; sessionJwt: string } | { ok: false; error: string };
+export type CardSessionResult =
+  | { ok: true; sessionJwt: string }
+  /** Nothing to pay: the order was already paid, or already switched to cash. */
+  | { ok: true; finished: FinishedOrder }
+  | { ok: false; error: string };
 
-export type CardPaymentResult =
-  | { ok: true; orderNumber: string; trackingToken?: string; total: number }
-  | { ok: false; error: string; declined: boolean };
+export type CardPaymentResult = ({ ok: true } & FinishedOrder) | { ok: false; error: string; declined: boolean };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export type ResumeResult =
+  | { state: "finished"; order: FinishedOrder }
+  | { state: "awaiting"; orderNumber: string; total: number }
+  | { state: "gone" };
 
-function db() {
-  // The generated types do not know the payment columns yet.
-  return createAdminClient() as unknown as {
-    from: (table: "orders") => {
-      select: (columns: string) => {
-        eq: (column: string, value: string) => {
-          maybeSingle: () => PromiseLike<{ data: CardOrder | null; error: { message: string } | null }>;
-        };
-      };
-      update: (values: Record<string, unknown>) => {
-        eq: (column: string, value: string) => {
-          in: (column: string, values: string[]) => {
-            select: (columns: string) => PromiseLike<{
-              data: { id: string }[] | null;
-              error: { code?: string; message: string } | null;
-            }>;
-          };
-        };
-      };
-    };
-  };
-}
+const NEEDS_REVIEW_MESSAGE =
+  "We found a payment for this order that we need to check by hand. Please contact us before paying again.";
+const LOOKUP_FAILED_MESSAGE =
+  "We could not check whether your earlier card payment went through. Please try again in a minute.";
 
-async function loadCardOrder(orderId: string) {
-  if (!UUID.test(orderId)) return null;
-  const { data } = await db()
-    .from("orders")
-    .select(
-      "id, order_number, total, currency_code, customer_name, customer_email, customer_phone, address_line, city, payment_method, payment_status, public_tracking_token, countries(code)",
-    )
-    .eq("id", orderId)
-    .maybeSingle();
-  return data && data.payment_method === "CARD" ? data : null;
-}
-
-/** Log fields every entry about this order shares. */
-function about(order: CardOrder, account?: AreebaAccount | null): Partial<PaymentLogEntry> {
+function finished(order: CardOrder, paidByCard: boolean): FinishedOrder {
   return {
-    orderId: order.id,
-    orderNumber: order.order_number,
-    countryCode: order.countries?.code ?? null,
-    environment: account?.environment ?? null,
-    amount: order.total,
-    currency: order.currency_code,
-  };
-}
-
-function success(order: CardOrder): CardPaymentResult {
-  return {
-    ok: true,
     orderNumber: order.order_number ?? "",
     trackingToken: order.public_tracking_token ?? undefined,
     total: Number(order.total ?? 0),
+    paidByCard,
   };
 }
 
@@ -119,10 +84,42 @@ async function requestOrigin() {
   }
 }
 
+/**
+ * If a card form was opened for this order before, asks areeba whether that
+ * payment went through. Returns the finished order when it did, an error to
+ * show when a new payment must not start, or null to carry on.
+ */
+async function settleEarlierPayment(
+  order: CardOrder,
+  trigger: RecoveryTrigger,
+): Promise<{ finished: FinishedOrder } | { error: string } | null> {
+  const session = await unsettledCardSession(order.id);
+  if (!session) return null;
+  // A payment already under way counts even if the country was switched off meanwhile.
+  const account = await getAreebaAccount(order.countries?.code, { includeDisabled: true });
+  if (!account) return null;
+  const recovery = await recoverCardPayment(order, account, trigger, {
+    lastSessionAt: session.searchedSince ? null : session.sessionAt,
+  });
+  if (recovery.status === "paid") {
+    revalidatePath("/admin/orders");
+    return { finished: finished(order, true) };
+  }
+  if (recovery.status === "needs_review") return { error: NEEDS_REVIEW_MESSAGE };
+  if (recovery.status === "error") return { error: LOOKUP_FAILED_MESSAGE };
+  return null;
+}
+
 export async function startCardPayment(orderId: string): Promise<CardSessionResult> {
-  const order = await loadCardOrder(orderId);
+  const order = await loadOrder(orderId);
   if (!order) return { ok: false, error: "This order cannot be paid by card." };
-  if (order.payment_status === "paid") return { ok: false, error: "This order is already paid." };
+  if (order.payment_method !== "CARD") return { ok: true, finished: finished(order, false) };
+  if (order.payment_status === "paid") return { ok: true, finished: finished(order, true) };
+
+  const earlier = await settleEarlierPayment(order, "new_form");
+  if (earlier && "finished" in earlier) return { ok: true, finished: earlier.finished };
+  if (earlier) return { ok: false, error: earlier.error };
+
   const account = await getAreebaAccount(order.countries?.code);
   if (!account) {
     await logPaymentAttempt({
@@ -191,6 +188,23 @@ export async function startCardPayment(orderId: string): Promise<CardSessionResu
   }
 }
 
+/**
+ * The shopper came back to checkout (reload, reopened tab) while an order of
+ * theirs was waiting for card payment: say whether it is finished, and if it
+ * was paid without our page hearing about it, record that now.
+ */
+export async function resumeCardPayment(orderId: string): Promise<ResumeResult> {
+  const order = await loadOrder(orderId);
+  if (!order) return { state: "gone" };
+  if (order.payment_method !== "CARD") return { state: "finished", order: finished(order, false) };
+  if (order.payment_status === "paid") return { state: "finished", order: finished(order, true) };
+  if (!PAYABLE_STATUSES.includes(order.payment_status ?? "")) return { state: "gone" };
+
+  const earlier = await settleEarlierPayment(order, "resume");
+  if (earlier && "finished" in earlier) return { state: "finished", order: earlier.finished };
+  return { state: "awaiting", orderNumber: order.order_number ?? "", total: Number(order.total ?? 0) };
+}
+
 /** The card form failed in the browser (library not loading, form closed with an error, and so on). */
 export async function reportCardFormError(orderId: string, reason: string, details?: unknown) {
   const order = await loadCardOrder(orderId);
@@ -205,9 +219,20 @@ export async function reportCardFormError(orderId: string, reason: string, detai
 }
 
 export async function confirmCardPayment(orderId: string, resultJwt: string): Promise<CardPaymentResult> {
-  const order = await loadCardOrder(orderId);
+  const order = await loadOrder(orderId);
   if (!order) return { ok: false, error: "This order cannot be paid by card.", declined: false };
-  if (order.payment_status === "paid") return success(order);
+  if (order.payment_status === "paid") return { ok: true, ...finished(order, true) };
+  if (order.payment_method !== "CARD") {
+    // Switching to cash asks areeba first, so this should never happen; if it
+    // does, staff must see it before the courier collects cash as well.
+    await logPaymentAttempt({
+      ...about(order),
+      event: "result_received",
+      outcome: "error",
+      message: "A card payment result arrived for an order already switched to cash. Check areeba before delivery.",
+    });
+    return { ok: true, ...finished(order, false) };
+  }
   // A payment already under way is confirmed even if the country was switched off meanwhile.
   const account = await getAreebaAccount(order.countries?.code, { includeDisabled: true });
   if (!account) return { ok: false, error: "This order cannot be paid by card.", declined: false };
@@ -277,66 +302,35 @@ export async function confirmCardPayment(orderId: string, resultJwt: string): Pr
     response: verdict.details,
   });
 
-  const { data: updated, error } = await db()
-    .from("orders")
-    .update({
-      payment_status: "paid",
-      payment_reference: verdict.transactionId,
-      payment_details: verdict.details,
-      paid_at: new Date().toISOString(),
-    })
-    .eq("id", order.id)
-    .in("payment_status", ["awaiting_payment", "failed"])
-    .select("id");
-
-  if (error) {
-    await logPaymentAttempt({
-      ...base,
-      event: "payment_saved",
-      outcome: "error",
-      transactionId: verdict.transactionId,
-      message: `The verified payment could not be saved on the order: ${error.message}`,
-    });
-    console.error("Verified card payment could not be saved", { orderId, code: error.code, message: error.message });
+  const saved = await markOrderPaid(order, account, verdict.transactionId, verdict.details);
+  if (!saved.ok) {
     return {
       ok: false,
       declined: false,
       error: `Your payment went through but we could not record it. Please contact us with order ${order.order_number}.`,
     };
   }
-
-  // Only the request that flipped the order to paid sends the notifications.
-  if (updated && updated.length > 0) {
-    await logPaymentAttempt({
-      ...base,
-      event: "payment_saved",
-      outcome: "ok",
-      transactionId: verdict.transactionId,
-      message: "Order marked paid; order emails and the Wakilni booking were started.",
-    });
-    await finalizeOrder(order.id);
-    revalidatePath("/admin/orders");
-  }
-  return success(order);
+  return { ok: true, ...finished(order, true) };
 }
 
 /** The shopper gives up on the card and pays the courier instead. */
 export async function payOnDeliveryInstead(orderId: string): Promise<CardPaymentResult> {
-  const order = await loadCardOrder(orderId);
+  const order = await loadOrder(orderId);
   if (!order) return { ok: false, error: "This order cannot be changed.", declined: false };
-  if (order.payment_status === "paid") return success(order);
+  if (order.payment_status === "paid") return { ok: true, ...finished(order, true) };
+  if (order.payment_method !== "CARD") return { ok: true, ...finished(order, false) };
 
-  const { data: updated, error } = await db()
-    .from("orders")
-    .update({ payment_method: "COD", payment_status: "not_required" })
-    .eq("id", order.id)
-    .in("payment_status", ["awaiting_payment", "failed"])
-    .select("id");
+  // Never ask for cash on an order whose card was already charged.
+  const earlier = await settleEarlierPayment(order, "cash_switch");
+  if (earlier && "finished" in earlier) return { ok: true, ...earlier.finished };
+  if (earlier) return { ok: false, error: earlier.error, declined: false };
+
+  const { updated, error } = await updatePayableOrder(order.id, { payment_method: "COD", payment_status: "not_required" });
   if (error) {
     console.error("Could not switch the order to cash on delivery", { orderId, message: error.message });
     return { ok: false, error: "Something went wrong. Please try again.", declined: false };
   }
-  if (updated && updated.length > 0) {
+  if (updated) {
     await logPaymentAttempt({
       ...about(order),
       event: "switched_to_cash",
@@ -345,18 +339,21 @@ export async function payOnDeliveryInstead(orderId: string): Promise<CardPayment
     });
     await finalizeOrder(order.id);
     revalidatePath("/admin/orders");
+    return { ok: true, ...finished(order, false) };
   }
-  return success(order);
+  // Something else finished the order meanwhile (a confirmation in another tab, say).
+  const current = await loadOrder(order.id);
+  if (current?.payment_status === "paid") return { ok: true, ...finished(current, true) };
+  if (current && current.payment_method !== "CARD") return { ok: true, ...finished(current, false) };
+  return { ok: false, error: "Something went wrong. Please try again.", declined: false };
 }
 
 async function failPayment(order: CardOrder, reason: string, declined: boolean): Promise<CardPaymentResult> {
   console.warn("Card payment not accepted", { orderId: order.id, reason });
-  await db()
-    .from("orders")
-    .update({ payment_status: "failed", payment_details: { lastError: reason, at: new Date().toISOString() } })
-    .eq("id", order.id)
-    .in("payment_status", ["awaiting_payment", "failed"])
-    .select("id");
+  await updatePayableOrder(order.id, {
+    payment_status: "failed",
+    payment_details: { lastError: reason, at: new Date().toISOString() },
+  });
   return {
     ok: false,
     declined,

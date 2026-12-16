@@ -15,6 +15,7 @@ export const PAYMENT_EVENT_LABELS: Record<string, string> = {
   payment_rejected: "Payment refused",
   payment_saved: "Order updated",
   switched_to_cash: "Switched to cash",
+  payment_lookup: "Checked with areeba",
   connection_test: "Connection test",
 };
 

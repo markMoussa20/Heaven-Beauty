@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import Image from "next/image";
 import Link from "@/components/ui/IntentPrefetchLink";
@@ -17,6 +17,14 @@ import {
   submitCheckout,
   type CheckoutState,
 } from "@/lib/checkout/actions";
+import { resumeCardPayment, type FinishedOrder } from "@/lib/checkout/card-actions";
+import {
+  clearPendingCardPayment,
+  readPendingCardPayment,
+  savePendingCardPayment,
+  savePendingCardResult,
+  type PendingCardPayment,
+} from "@/lib/checkout/pending-card-payment";
 import {
   checkoutValidationMessage,
   CUSTOMER_FIELDS,
@@ -88,6 +96,9 @@ export function CheckoutClient({
   );
   const [paymentMethod, setPaymentMethod] = useState<"COD" | "CARD">("COD");
   const [cardCompleted, setCardCompleted] = useState<CompletedOrder | null>(null);
+  // A card order this browser was paying before a reload: "checking" until
+  // the server says whether it is finished, then shown again until it is.
+  const [resumed, setResumed] = useState<PendingCardPayment | "checking" | null>(null);
   const awaitingCardPayment = state?.ok ? state.awaitingCardPayment : undefined;
   // The order is done (thank-you screen, Purchase event, empty cart) when it is
   // cash on delivery, or once its card payment was verified by the server.
@@ -139,6 +150,62 @@ export function CheckoutClient({
     }, 0);
     return () => window.clearTimeout(timeoutId);
   }, [hydrated, prices, repriceItems]);
+
+  // Back on checkout while an order of this browser waits for card payment
+  // (reload, reopened tab): show that order again rather than a new checkout,
+  // where the shopper could pay a second time.
+  useEffect(() => {
+    const pending = readPendingCardPayment(country.code);
+    if (!pending) return;
+    let cancelled = false;
+    const timeoutId = window.setTimeout(() => {
+      setResumed("checking");
+      resumeCardPayment(pending.orderId)
+        .then((result) => {
+          if (cancelled) return;
+          if (result.state === "finished") {
+            clearPendingCardPayment();
+            setResumed(null);
+            setCardCompleted(result.order);
+          } else if (result.state === "awaiting") {
+            setResumed({ ...pending, orderNumber: result.orderNumber, total: result.total });
+          } else {
+            clearPendingCardPayment();
+            setResumed(null);
+          }
+        })
+        // Offline: show the order anyway; its card screen asks the server again.
+        .catch(() => {
+          if (!cancelled) setResumed(pending);
+        });
+    }, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeoutId);
+    };
+  }, [country.code]);
+
+  // Remember a card order until it is paid or switched to cash.
+  useEffect(() => {
+    if (!state?.ok || !state.awaitingCardPayment) return;
+    savePendingCardPayment({
+      orderId: state.awaitingCardPayment.orderId,
+      orderNumber: state.orderNumber,
+      total: state.total,
+      countryCode: country.code,
+    });
+  }, [country.code, state]);
+
+  const completeCardOrder = useCallback((order: FinishedOrder) => {
+    clearPendingCardPayment();
+    setResumed(null);
+    setCardCompleted(order);
+  }, []);
+
+  const leaveResumedOrder = useCallback(() => {
+    clearPendingCardPayment();
+    setResumed(null);
+  }, []);
 
   useEffect(() => {
     if (!hydrated || items.length === 0 || initiateCheckoutSentRef.current) {
@@ -325,10 +392,34 @@ export function CheckoutClient({
     );
   }
 
+  if (resumed === "checking") {
+    return (
+      <div className="flex justify-center px-4 py-32 text-hb-accent" role="status">
+        <LoadingSpinner className="size-6" label="Loading" />
+      </div>
+    );
+  }
+
+  if (resumed) {
+    return (
+      <CardPayment
+        key={resumed.orderId}
+        onComplete={completeCardOrder}
+        onLeave={leaveResumedOrder}
+        onResultJwt={(resultJwt) => savePendingCardResult(resumed.orderId, resultJwt)}
+        orderId={resumed.orderId}
+        orderNumber={resumed.orderNumber}
+        savedResultJwt={resumed.resultJwt}
+        totalLabel={money(resumed.total)}
+      />
+    );
+  }
+
   if (state?.ok && awaitingCardPayment) {
     return (
       <CardPayment
-        onComplete={setCardCompleted}
+        onComplete={completeCardOrder}
+        onResultJwt={(resultJwt) => savePendingCardResult(awaitingCardPayment.orderId, resultJwt)}
         orderId={awaitingCardPayment.orderId}
         orderNumber={state.orderNumber}
         totalLabel={money(state.total)}

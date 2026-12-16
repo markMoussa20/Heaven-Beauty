@@ -20,6 +20,7 @@ export type PaymentEvent =
   | "payment_rejected"
   | "payment_saved"
   | "switched_to_cash"
+  | "payment_lookup"
   | "connection_test";
 
 export type PaymentLogEntry = {

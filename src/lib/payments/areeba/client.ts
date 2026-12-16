@@ -36,6 +36,7 @@ async function call(
   method: "GET" | "POST",
   path: string,
   payload?: unknown,
+  { accept }: { accept?: string } = {},
 ): Promise<AreebaCall<string>> {
   const body = payload === undefined ? undefined : JSON.stringify(payload);
   const headers = buildSignedHeaders({ credentials, method, path, body });
@@ -48,8 +49,8 @@ async function call(
         ...headers,
         "content-type": "application/json",
         // Sessions answer with a JWT. Transaction Search answers hal+json and
-        // rejects a narrower Accept with 406, so GETs keep fetch's default */*.
-        ...(method === "POST" ? { accept: "application/json, application/jwt" } : {}),
+        // rejects a narrower Accept with 406, so it keeps fetch's default */*.
+        ...(accept ? { accept } : {}),
       },
       body,
       cache: "no-store",
@@ -128,7 +129,9 @@ export function sessionRequestBody(request: SessionRequest) {
  * browser loads the card form library named inside it.
  */
 export async function createCheckoutSession(credentials: AreebaCredentials, request: SessionRequest) {
-  const result = await call(credentials, "POST", "/uc/v1/sessions", sessionRequestBody(request));
+  const result = await call(credentials, "POST", "/uc/v1/sessions", sessionRequestBody(request), {
+    accept: "application/json, application/jwt",
+  });
   return { ...result, value: result.value.trim() };
 }
 
@@ -147,6 +150,38 @@ export async function getTransaction(
     }
     throw error;
   }
+}
+
+/** Our order numbers only; anything else could change the search query. */
+const ORDER_REFERENCE = /^[A-Za-z0-9-]{1,64}$/;
+
+/** The exact JSON body sent to POST /tss/v2/searches for one order number. */
+export function referenceSearchBody(reference: string) {
+  if (!ORDER_REFERENCE.test(reference)) throw new Error("Invalid order reference");
+  return {
+    save: false,
+    name: `Order ${reference}`,
+    timezone: "UTC",
+    query: `clientReferenceInformation.code:${reference}`,
+    offset: 0,
+    limit: 50,
+    sort: "id:asc,submitTimeUtc:asc",
+  };
+}
+
+/**
+ * Every transaction areeba holds with our order number as its reference:
+ * 3-D Secure setups, declines and charges alike. A charge shows up a few
+ * seconds after it happens.
+ */
+export async function searchTransactionsByReference(
+  credentials: AreebaCredentials,
+  reference: string,
+): Promise<AreebaCall<Record<string, unknown>[]>> {
+  const result = await call(credentials, "POST", "/tss/v2/searches", referenceSearchBody(reference));
+  const parsed = JSON.parse(result.value) as { _embedded?: { transactionSummaries?: unknown } };
+  const summaries = parsed._embedded?.transactionSummaries;
+  return { ...result, value: Array.isArray(summaries) ? (summaries as Record<string, unknown>[]) : [] };
 }
 
 /** Public RSA key (JWK) Cybersource signs its JWTs with, by key id. */

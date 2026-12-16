@@ -34,8 +34,10 @@ form is areeba's own frame, so card numbers never reach our server.
   - **Merchant ID**, **Key ID** and **Secret key** from areeba's email. The
     secret goes into Supabase Vault and is never shown again; leave it blank to
     keep the saved one.
-  - **Test connection** asks areeba for a card form session worth 1.00 USD,
-    exactly as checkout does. Nothing is charged.
+  - **Test connection** asks areeba for a card form session worth 1.00 in the
+    country's currency, exactly as checkout does, then checks that
+    Transaction Search answers (needed to find a payment whose confirmation
+    was lost). Nothing is charged.
 - **Payment log** (`/admin/payments`): every call to areeba and every step of
   each card payment, filterable by result, step, test/live and date. Each row
   opens to show the request we sent and areeba's answer: HTTP status, timing,
@@ -49,12 +51,35 @@ form is areeba's own frame, so card numbers never reach our server.
   Wakilni button is hidden for it.
 - The dashboard leaves unpaid card orders out of every count and total.
 
-## Known gap: closing the tab mid-payment
+## A payment our page never confirmed
 
-There is no webhook yet. If a shopper pays and closes the tab before our page
-confirms it, the order stays **Card - not paid** although the card was charged.
-Check such orders in the areeba merchant portal (search by order number)
-before cancelling them.
+A card can be charged without our page hearing about it: the tab closes or the
+phone loses signal between areeba's approval and our confirmation. There is no
+webhook, so the site asks areeba itself, through Transaction Search by order
+number (`POST /tss/v2/searches`, see `card-orders.ts` and `lookup.ts`). Only an
+approved charge with the order's exact number, amount and currency counts; a
+refund, void, reversal or other amount is left to a person and shown as the
+order's last payment problem.
+
+- **Checkout** keeps the order being paid in the browser (localStorage, two
+  hours), and areeba's signed result as soon as it arrives. A reload or
+  reopened tab goes back to that order, not to a fresh checkout. If the
+  confirmation cannot reach our server it is retried; after that the shopper
+  sees only **Check again**, never a second card form.
+- **Before a second card form opens, and before a switch to cash**, the server
+  asks areeba whether the earlier form's payment went through. If it did, the
+  order is marked paid and the shopper sees the thank-you page. Within three
+  minutes of the last form it looks three times, because a charge reaches
+  Transaction Search a few seconds late. A known decline needs no lookup.
+- **Admin**: an unpaid card order has a **Check with areeba** button. Opening
+  the orders list also checks unconfirmed card orders from the last three days,
+  each at most three times (2 minutes, 1 hour and 1 day after its card form).
+  A payment found this way goes through the same steps as a normal one: order
+  emails, Wakilni booking, **$0 to collect**.
+- If areeba shows more than one approved charge for an order, the order page
+  says so: refund the extra one in the areeba portal.
+
+Every lookup is in the payment log as **Checked with areeba**.
 
 ## Keys
 
